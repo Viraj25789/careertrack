@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import settings
-from database import Base, SessionLocal, check_db_connection, engine
+from database import SessionLocal, check_db_connection
 from routers import applications, auth, companies, interviews, matcher, pages, profile, reminders, reports
 from security import configure_logging
 from services.seed_service import seed_reference_data
@@ -27,17 +27,29 @@ error_templates = Jinja2Templates(directory="templates")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Initialize schema safely if missing and seed shared reference catalogs."""
-    try:
-        Base.metadata.create_all(bind=engine)
-        db = SessionLocal()
-        try:
-            seed_reference_data(db)
-        finally:
-            db.close()
-        logger.info("%s v%s started (%s)", settings.APP_NAME, settings.APP_VERSION, settings.ENVIRONMENT)
-    except Exception:
-        logger.exception("Startup initialization encountered an error.")
+    """Verify the configured database and seed shared reference catalogs.
+
+    Database schema changes are managed exclusively by Alembic. In particular,
+    production startup must never create tables implicitly or silently continue
+    after a failed migration/database connection.
+    """
+    if not check_db_connection():
+        raise RuntimeError(
+            "CareerTrack could not connect to its configured database. "
+            "Check DATABASE_URL and database availability."
+        )
+
+    # Seed only shared reference data. This operation is idempotent and does
+    # not create, overwrite, or delete a user's applications or profile.
+    with SessionLocal() as db:
+        seed_reference_data(db)
+
+    logger.info(
+        "%s v%s started (%s)",
+        settings.APP_NAME,
+        settings.APP_VERSION,
+        settings.ENVIRONMENT,
+    )
     yield
 
 
@@ -58,6 +70,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
+
 
 # Security response headers
 @app.middleware("http")
