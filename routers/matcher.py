@@ -16,6 +16,7 @@ from security import validate_resume_upload
 from services.activity_service import log_activity
 from services.resume_matcher_service import analyze_resume_vs_jd, extract_text_from_resume_bytes
 from services.seed_service import ensure_user_profile
+from routers.resume_library import owned
 
 router = APIRouter(prefix="/api/matcher", tags=["Resume Matcher"])
 
@@ -27,13 +28,18 @@ async def analyze_match(
     resume_text: Optional[str] = Form(default=None, max_length=50000),
     use_saved_resume: bool = Form(default=False),
     resume_file: Optional[UploadFile] = File(default=None),
+    resume_version_id: Optional[int] = Form(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict:
     resume_name = "Pasted Resume"
     final_resume_text = (resume_text or "").strip()
 
-    if resume_file is not None and resume_file.filename:
+    if resume_version_id is not None:
+        version = owned(db, current_user.id, resume_version_id)
+        final_resume_text = version.resume_text
+        resume_name = version.name
+    elif resume_file is not None and resume_file.filename:
         raw = await resume_file.read()
         ext = validate_resume_upload(resume_file.filename, resume_file.content_type, raw)
         final_resume_text = extract_text_from_resume_bytes(raw, ext)

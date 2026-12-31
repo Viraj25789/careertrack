@@ -3,6 +3,7 @@
 <div id="profLoading" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
 
 <div id="profContent" class="d-none">
+<div class="ct-card p-3 mb-3"><h2 class="h6 fw-bold">Resume version library</h2><p class="small text-secondary">Save extracted resume text for matching. Original files are not retained.</p><form id="versionForm" class="d-flex flex-wrap gap-2"><input class="form-control" id="versionName" placeholder="Version name" maxlength="120" required><input class="form-control" type="file" id="versionFile" accept=".pdf,.docx" required><button class="btn btn-ct-primary">Save version</button></form><div id="versionList" class="mt-2"></div></div>
   <!-- Header Card -->
   <div class="ct-card p-4 mb-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
@@ -273,6 +274,22 @@
     } catch (err) { CT.toast(err.message, "danger"); }
   });
 
+  async function loadVersions() {
+    const el = document.getElementById("versionList");
+    try {
+      const rows = await CT.apiFetch("/api/resume-library");
+      el.innerHTML = rows.length ? rows.map(r => `<div class="border-bottom py-2 small">${CT.escapeHtml(r.name)} · ${CT.escapeHtml(r.filename)}</div>`).join("") : "No saved versions.";
+    } catch (err) { el.textContent = err.message; }
+  }
+  document.getElementById("versionForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const fd = new FormData();
+    fd.append("name", document.getElementById("versionName").value);
+    fd.append("file", document.getElementById("versionFile").files[0]);
+    try { await CT.apiFetch("/api/resume-library", {method:"POST", body:fd}); e.target.reset(); CT.toast("Version saved."); loadVersions(); }
+    catch(err) { CT.toast(err.message, "danger"); }
+  });
+  loadVersions();
   loadProfile();
 </script>
 {% endblock %}

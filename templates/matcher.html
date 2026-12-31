@@ -18,6 +18,7 @@
             {% endfor %}
           </select>
         </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Saved resume version (optional)</label><select class="form-select form-select-sm" id="mVersion"><option value="">Select version...</option></select></div>
         <div class="mb-2">
           <label class="form-label small fw-semibold">Upload Resume (.pdf or .docx, max 5 MB)</label>
           <input type="file" class="form-control form-control-sm" id="mFile" accept=".pdf,.docx">
@@ -155,6 +156,8 @@
     fd.append("job_description", document.getElementById("mJD").value.trim());
     fd.append("resume_text", document.getElementById("mResumeText").value.trim());
     fd.append("use_saved_resume", document.getElementById("mUseSaved").checked ? "true" : "false");
+    const version = document.getElementById("mVersion").value;
+    if (version) fd.append("resume_version_id", version);
     const file = document.getElementById("mFile").files[0];
     if (file) fd.append("resume_file", file);
     try {
@@ -169,6 +172,10 @@
     }
   });
 
+  CT.apiFetch("/api/resume-library").then(rows => {
+    const select = document.getElementById("mVersion");
+    rows.forEach(r => { const opt = document.createElement("option"); opt.value = r.id; opt.textContent = r.name; select.appendChild(opt); });
+  }).catch(err => CT.toast(err.message, "danger"));
   loadHistory();
 </script>
 {% endblock %}
