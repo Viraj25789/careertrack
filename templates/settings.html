@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-3" style="max-width: 960px;">
+  <div class="col-md-6">
+    <div class="ct-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Account Details</h2>
+      <form id="acctForm">
+        <div class="mb-2"><label class="form-label small fw-semibold">Username</label><input class="form-control form-control-sm" value="{{ user.username }}" disabled></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Full Name</label><input class="form-control form-control-sm" id="acctName" value="{{ user.full_name or '' }}"></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Email Address</label><input type="email" class="form-control form-control-sm" id="acctEmail" value="{{ user.email or '' }}"></div>
+        <button type="submit" class="btn btn-sm btn-ct-primary">Save Account Details</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="ct-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Change Password</h2>
+      <form id="pwForm">
+        <div class="mb-2"><label class="form-label small fw-semibold">Current Password</label><input type="password" class="form-control form-control-sm" id="curPw" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">New Password (8+ chars, letter &amp; number)</label><input type="password" class="form-control form-control-sm" id="newPw" required minlength="8"></div>
+        <button type="submit" class="btn btn-sm btn-ct-primary">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="ct-card p-4">
+      <h2 class="h6 fw-bold mb-2">Appearance</h2>
+      <p class="small text-secondary mb-3">Switch between Light and Dark mode across all pages and charts.</p>
+      <button type="button" class="btn btn-sm btn-outline-secondary js-theme-toggle"><i class="bi bi-moon-stars-fill js-theme-icon me-1"></i>Toggle Light / Dark Mode</button>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="ct-card p-4 border-danger">
+      <h2 class="h6 fw-bold text-danger mb-2">Danger Zone — Delete Account</h2>
+      <p class="small text-secondary mb-3">Permanently deletes your account, applications, profile, interviews, reminders, and match history. This cannot be undone.</p>
+      <form id="delAcctForm">
+        <div class="mb-2"><label class="form-label small fw-semibold">Current Password</label><input type="password" class="form-control form-control-sm" id="delPw" required></div>
+        <div class="mb-3"><label class="form-label small fw-semibold">Type <code>DELETE</code> to confirm</label><input type="text" class="form-control form-control-sm" id="delConfirm" placeholder="DELETE" required></div>
+        <button type="submit" class="btn btn-sm btn-danger">Permanently Delete My Account</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.getElementById("acctForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/auth/account", {
+        method: "PUT",
+        body: { full_name: document.getElementById("acctName").value.trim(), email: document.getElementById("acctEmail").value.trim() || null },
+      });
+      CT.toast("Account details saved.");
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("pwForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/auth/change-password", {
+        method: "POST",
+        body: { current_password: document.getElementById("curPw").value, new_password: document.getElementById("newPw").value },
+      });
+      e.target.reset();
+      CT.toast("Password updated securely.");
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("delAcctForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = await CT.confirm("This will permanently wipe all your CareerTrack data. Proceed?", "Delete Account Forever", "Delete Forever");
+    if (!ok) return;
+    try {
+      await CT.apiFetch("/api/auth/delete-account", {
+        method: "POST",
+        body: { password: document.getElementById("delPw").value, confirm_text: document.getElementById("delConfirm").value.trim() },
+      });
+      window.location.href = "/login";
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+</script>
+{% endblock %}

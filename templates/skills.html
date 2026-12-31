@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex align-items-center gap-2">
+    <label class="small fw-semibold mb-0">Target Role:</label>
+    <select class="form-select form-select-sm" style="width:auto;" id="gapRole">
+      {% for r in role_options %}
+      <option value="{{ r }}" {% if r == 'Junior Backend Developer' %}selected{% endif %}>{{ r }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addSkillModal"><i class="bi bi-plus-lg me-1"></i>Add / Update Skill</button>
+    <button class="btn btn-sm btn-ct-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal"><i class="bi bi-list-check me-1"></i>Add Learning Task</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">Saved Job Descriptions Analyzed</div><div class="h4 fw-bold mb-0" id="gapJds">0</div><small class="text-secondary">Based strictly on JDs you saved</small></div></div>
+  <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">Identified Skill Gaps</div><div class="h4 fw-bold text-danger mb-0" id="gapCount">0</div><small class="text-secondary">Missing or needing deeper evidence</small></div></div>
+  <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">Learning Plan Progress</div><div class="h4 fw-bold text-success mb-0" id="gapProg">0%</div><div class="progress mt-1" style="height:6px;"><div class="progress-bar bg-success" id="gapProgBar" style="width:0%;"></div></div></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ct-card h-100">
+      <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0">Skill Gaps vs Target Role &amp; Saved JDs</h2></div>
+      <div id="gapsTableWrap" class="table-responsive"></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ct-card h-100">
+      <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0">My Learning Plan</h2></div>
+      <div id="tasksWrap" class="p-3"></div>
+    </div>
+  </div>
+</div>
+
+<div class="ct-card p-3 mt-3">
+  <h3 class="h6 fw-bold mb-2">Skills Frequently Mentioned in Your Saved Job Descriptions</h3>
+  <div id="jdDemandWrap" class="d-flex flex-wrap gap-2 small"></div>
+</div>
+
+<!-- Add Skill Modal -->
+<div class="modal fade" id="addSkillModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="skillForm">
+      <div class="modal-header"><h5 class="modal-title h6 fw-bold">Add or Update Skill</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label small fw-semibold">Skill Name *</label><input class="form-control form-control-sm" id="skName" placeholder="e.g. pytest, Docker, SQL" required></div>
+          <div class="col-5"><label class="form-label small fw-semibold">Category</label><input class="form-control form-control-sm" id="skCat" value="Backend"></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Current Level (1–5)</label><input type="number" class="form-control form-control-sm" id="skLvl" min="1" max="5" value="2"></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Target Level (1–5)</label><input type="number" class="form-control form-control-sm" id="skTarget" min="1" max="5" value="4"></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Evidence Projects (optional)</label><input class="form-control form-control-sm" id="skEv" placeholder="e.g. CareerTrack"></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="skVerif"><label class="form-check-label small" for="skVerif">Mark as needs further verification</label></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-sm btn-ct-primary">Save Skill</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Learning Task Modal -->
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="taskForm">
+      <div class="modal-header"><h5 class="modal-title h6 fw-bold">Add Learning Plan Task</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-7"><label class="form-label small fw-semibold">Skill *</label><input class="form-control form-control-sm" id="ltSkill" required></div>
+          <div class="col-5"><label class="form-label small fw-semibold">Priority</label><select class="form-select form-select-sm" id="ltPri"><option>High</option><option selected>Medium</option><option>Low</option></select></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Current Level</label><input class="form-control form-control-sm" id="ltCur" value="Beginner"></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Target Level</label><input class="form-control form-control-sm" id="ltTar" value="Intermediate"></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Resource URL (https://...)</label><input type="url" class="form-control form-control-sm" id="ltUrl" placeholder="https://docs.pytest.org"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Practice Task</label><textarea class="form-control form-control-sm" id="ltPrac" rows="2" placeholder="Write 5 integration tests..."></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Due Date (optional)</label><input type="date" class="form-control form-control-sm" id="ltDue"></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-sm btn-ct-primary">Add Task</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const skillModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addSkillModal"));
+  const taskModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addTaskModal"));
+
+  async function loadSkillsGap() {
+    const role = document.getElementById("gapRole").value;
+    const data = await CT.apiFetch(`/api/skills-gap?target_role=${encodeURIComponent(role)}`);
+    document.getElementById("gapJds").textContent = data.saved_jds_analyzed;
+    document.getElementById("gapCount").textContent = data.gaps.length;
+    document.getElementById("gapProg").textContent = `${data.learning_progress.percentage}%`;
+    document.getElementById("gapProgBar").style.width = `${data.learning_progress.percentage}%`;
+
+    const gw = document.getElementById("gapsTableWrap");
+    if (!data.gaps.length) {
+      gw.innerHTML = `<div class="ct-empty py-4"><p class="small mb-0">No major gaps detected for ${CT.escapeHtml(data.target_role)}.</p></div>`;
+    } else {
+      gw.innerHTML = `<table class="table ct-table mb-0"><thead><tr><th>Skill</th><th>Status</th><th>Priority</th><th>JD Hits</th></tr></thead><tbody>` +
+        data.gaps.map((g) => `<tr><td class="fw-semibold">${CT.escapeHtml(g.skill_name)}<div class="text-secondary fw-normal" style="font-size:0.72rem;">${CT.escapeHtml(g.source)}</div></td><td><span class="badge bg-secondary-subtle text-secondary">${CT.escapeHtml(g.status)}</span></td><td>${CT.priorityBadge(g.priority)}</td><td class="small">${g.jd_mentions}</td></tr>`).join("") + `</tbody></table>`;
+    }
+
+    const tw = document.getElementById("tasksWrap");
+    if (!data.tasks.length) {
+      tw.innerHTML = `<div class="small text-secondary text-center py-4">No learning tasks yet. Add a study task to track your skill-building progress.</div>`;
+    } else {
+      tw.innerHTML = data.tasks.map((t) => `
+        <div class="p-2 px-3 rounded-3 border mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <div><strong class="small ${t.status === 'done' ? 'text-decoration-line-through text-secondary' : ''}">${CT.escapeHtml(t.skill_name)}</strong> ${CT.priorityBadge(t.priority)}</div>
+            <div class="d-flex gap-1 align-items-center">
+              <select class="form-select form-select-sm js-task-status" data-id="${t.id}" style="width:auto; font-size:0.74rem;">
+                <option value="todo" ${t.status === 'todo' ? 'selected' : ''}>To Do</option>
+                <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                <option value="done" ${t.status === 'done' ? 'selected' : ''}>Done</option>
+              </select>
+              <button class="btn btn-sm btn-link text-danger p-1 js-del-task" data-id="${t.id}"><i class="bi bi-trash"></i></button>
+            </div>
+          </div>
+          <div class="text-secondary" style="font-size:0.76rem;">${CT.escapeHtml(t.current_level)} → ${CT.escapeHtml(t.target_level)} ${t.due_date ? `· Due ${CT.formatDate(t.due_date)}` : ""}</div>
+          ${t.practice_task ? `<div class="small mt-1">${CT.escapeHtml(t.practice_task)}</div>` : ""}
+          ${t.resource_url ? `<a href="${CT.safeHref(t.resource_url)}" target="_blank" rel="noopener noreferrer" class="small"><i class="bi bi-link-45deg"></i>Resource</a>` : ""}
+        </div>`).join("");
+
+      tw.querySelectorAll(".js-task-status").forEach((s) => s.addEventListener("change", async () => {
+        await CT.apiFetch(`/api/learning-tasks/${s.dataset.id}`, { method: "PUT", body: { status: s.value } });
+        loadSkillsGap();
+      }));
+      tw.querySelectorAll(".js-del-task").forEach((b) => b.addEventListener("click", async () => {
+        await CT.apiFetch(`/api/learning-tasks/${b.dataset.id}`, { method: "DELETE" });
+        loadSkillsGap();
+      }));
+    }
+
+    const jdWrap = document.getElementById("jdDemandWrap");
+    jdWrap.innerHTML = data.jd_skill_demand.length
+      ? data.jd_skill_demand.map((d) => `<span class="badge bg-primary-subtle text-primary p-2">${CT.escapeHtml(d.skill)} · ${d.mentions} JD(s)</span>`).join("")
+      : `<span class="text-secondary">Paste job descriptions when adding applications to see real demand frequency here.</span>`;
+  }
+
+  document.getElementById("gapRole").addEventListener("change", loadSkillsGap);
+
+  document.getElementById("skillForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/skills", {
+        method: "POST",
+        body: {
+          skill_name: document.getElementById("skName").value.trim(),
+          category: document.getElementById("skCat").value.trim(),
+          self_level: Number(document.getElementById("skLvl").value),
+          target_level: Number(document.getElementById("skTarget").value),
+          evidence_projects: document.getElementById("skEv").value.trim() || null,
+          needs_verification: document.getElementById("skVerif").checked,
+        },
+      });
+      skillModal.hide(); e.target.reset(); CT.toast("Skill saved."); loadSkillsGap();
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("taskForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/learning-tasks", {
+        method: "POST",
+        body: {
+          skill_name: document.getElementById("ltSkill").value.trim(),
+          priority: document.getElementById("ltPri").value,
+          current_level: document.getElementById("ltCur").value.trim(),
+          target_level: document.getElementById("ltTar").value.trim(),
+          resource_url: document.getElementById("ltUrl").value.trim() || null,
+          practice_task: document.getElementById("ltPrac").value.trim() || null,
+          due_date: document.getElementById("ltDue").value || null,
+        },
+      });
+      taskModal.hide(); e.target.reset(); CT.toast("Learning task added."); loadSkillsGap();
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  loadSkillsGap();
+</script>
+{% endblock %}

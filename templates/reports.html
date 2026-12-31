@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <p class="small text-secondary mb-0">Live summaries and exports containing <strong>only</strong> your authenticated account's records.</p>
+  <div class="d-flex gap-2">
+    <a href="/api/reports/export/csv" class="btn btn-sm btn-outline-primary"><i class="bi bi-filetype-csv me-1"></i>Download CSV</a>
+    <a href="/api/reports/export/pdf" class="btn btn-sm btn-ct-primary"><i class="bi bi-filetype-pdf me-1"></i>Download PDF Report</a>
+  </div>
+</div>
+
+<div id="repWrap"><div class="text-center py-5"><div class="spinner-border text-primary"></div></div></div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  async function loadReports() {
+    const wrap = document.getElementById("repWrap");
+    try {
+      const r = await CT.apiFetch("/api/reports/summary");
+      const s = r.summary;
+      wrap.innerHTML = `
+        <div class="row g-3 mb-3">
+          <div class="col-6 col-md-3"><div class="ct-card p-3"><div class="small text-secondary">Total Applications</div><div class="h3 fw-bold mb-0">${s.total}</div></div></div>
+          <div class="col-6 col-md-3"><div class="ct-card p-3"><div class="small text-secondary">Applied This Month</div><div class="h3 fw-bold mb-0">${s.this_month}</div></div></div>
+          <div class="col-6 col-md-3"><div class="ct-card p-3"><div class="small text-secondary">Interview Conversion</div><div class="h3 fw-bold text-primary mb-0">${s.interview_conversion_rate}%</div></div></div>
+          <div class="col-6 col-md-3"><div class="ct-card p-3"><div class="small text-secondary">App-to-Interview Ratio</div><div class="h3 fw-bold mb-0">${CT.escapeHtml(s.app_to_interview_ratio)}</div></div></div>
+        </div>
+        <div class="row g-3">
+          <div class="col-lg-6">
+            <div class="ct-card p-3 h-100">
+              <h3 class="h6 fw-bold mb-3">Status Distribution</h3>
+              ${Object.entries(r.status_counts).map(([k, v]) => `
+                <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
+                  <span>${CT.statusBadge(k)}</span>
+                  <strong>${v}</strong>
+                </div>`).join("")}
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="ct-card p-3 h-100">
+              <h3 class="h6 fw-bold mb-3">Monthly Activity (Last 6 Months)</h3>
+              ${r.charts.monthly_trend.labels.map((lbl, i) => {
+                const v = r.charts.monthly_trend.values[i];
+                const maxV = Math.max(1, ...r.charts.monthly_trend.values);
+                return `<div class="mb-2 small">
+                  <div class="d-flex justify-content-between mb-1"><span>${CT.escapeHtml(lbl)}</span><strong>${v}</strong></div>
+                  <div class="progress" style="height:8px;"><div class="progress-bar bg-primary" style="width:${Math.round((v/maxV)*100)}%;"></div></div>
+                </div>`;
+              }).join("")}
+              <div class="text-secondary small mt-3">Report generated: ${CT.formatDateTime(r.generated_at)}</div>
+            </div>
+          </div>
+        </div>`;
+    } catch (err) {
+      wrap.innerHTML = `<div class="alert alert-danger">${CT.escapeHtml(err.message)}</div>`;
+    }
+  }
+  loadReports();
+</script>
+{% endblock %}

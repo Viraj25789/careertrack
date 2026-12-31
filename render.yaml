@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: careertrack
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # Set to your Neon PostgreSQL or Render Postgres connection string
+      - key: CORS_ORIGINS
+        sync: false # Set to your public HTTPS URL, e.g. https://careertrack.onrender.com
+      - key: PYTHON_VERSION
+        value: "3.12.7"

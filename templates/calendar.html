@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="ct-card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-secondary" id="prevMonth"><i class="bi bi-chevron-left"></i></button>
+          <h2 class="h6 fw-bold mb-0 px-2" id="calMonthLabel">Month</h2>
+          <button class="btn btn-sm btn-outline-secondary" id="nextMonth"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" id="todayBtn">Today</button>
+      </div>
+      <div class="ct-cal-grid text-center small fw-semibold text-secondary mb-1">
+        <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+      </div>
+      <div id="calGrid" class="ct-cal-grid"></div>
+      <div class="d-flex flex-wrap gap-3 small text-secondary mt-3">
+        <span><span class="badge ct-pill-interview">Interview</span></span>
+        <span><span class="badge ct-pill-follow_up">Follow-up</span></span>
+        <span><span class="badge ct-pill-deadline">Deadline</span></span>
+        <span><span class="badge ct-pill-study">Study Task</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="ct-card p-3 mb-3">
+      <h3 class="h6 fw-bold mb-2">Add Reminder / Study Task</h3>
+      <form id="remForm">
+        <div class="mb-2">
+          <input type="text" class="form-control form-control-sm" id="remTitle" placeholder="e.g. Follow up with HR at TatvaSoft" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <select class="form-select form-select-sm" id="remType">
+              <option value="follow_up">Follow-up</option>
+              <option value="interview">Interview</option>
+              <option value="deadline">Deadline</option>
+              <option value="study">Study Task</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <input type="datetime-local" class="form-control form-control-sm" id="remDue" required>
+          </div>
+        </div>
+        <div class="mb-2">
+          <textarea class="form-control form-control-sm" id="remNotes" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-ct-primary w-100">Save Reminder</button>
+      </form>
+      <div class="form-text mt-2">
+        <i class="bi bi-info-circle me-1"></i>Reminders are shown inside CareerTrack. Email/push notifications are not enabled on this deployment.
+      </div>
+    </div>
+
+    <div class="ct-card p-3">
+      <h3 class="h6 fw-bold mb-2">Upcoming &amp; Overdue Reminders</h3>
+      <div id="remList"><div class="small text-secondary">Loading...</div></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let current = new Date();
+  let allEvents = [];
+
+  function renderCalendar() {
+    const year = current.getFullYear();
+    const month = current.getMonth();
+    document.getElementById("calMonthLabel").textContent = current.toLocaleString("en-IN", { month: "long", year: "numeric" });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevDays = new Date(year, month, 0).getDate();
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const byDate = {};
+    allEvents.forEach((ev) => {
+      if (!byDate[ev.date]) byDate[ev.date] = [];
+      byDate[ev.date].push(ev);
+    });
+
+    const cells = [];
+    for (let i = firstDay - 1; i >= 0; i--) {
+      cells.push(`<div class="ct-cal-day is-other-month"><div class="text-end">${prevDays - i}</div></div>`);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const evs = (byDate[ds] || []).slice(0, 3);
+      const more = (byDate[ds] || []).length - 3;
+      cells.push(`<div class="ct-cal-day ${ds === todayStr ? 'is-today' : ''}">
+        <div class="text-end fw-semibold">${d}</div>
+        ${evs.map((e) => `<a href="${CT.safeHref(e.href)}" class="ct-cal-pill ct-pill-${CT.escapeHtml(e.type)} ${e.overdue ? 'ct-pill-overdue' : ''} ${e.is_completed ? 'text-decoration-line-through opacity-50' : ''}" title="${CT.escapeHtml(e.title)}">${CT.escapeHtml(e.title)}</a>`).join("")}
+        ${more > 0 ? `<div class="text-secondary" style="font-size:0.65rem;">+${more} more</div>` : ""}
+      </div>`);
+    }
+    document.getElementById("calGrid").innerHTML = cells.join("");
+  }
+
+  async function loadAll() {
+    try {
+      const [events, reminders] = await Promise.all([
+        CT.apiFetch("/api/calendar/events"),
+        CT.apiFetch("/api/reminders"),
+      ]);
+      allEvents = events;
+      renderCalendar();
+
+      const list = document.getElementById("remList");
+      if (!reminders.length) {
+        list.innerHTML = `<p class="small text-secondary mb-0">No custom reminders yet.</p>`;
+        return;
+      }
+      list.innerHTML = reminders.map((r) => `
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-start gap-2">
+          <div class="min-w-0">
+            <div class="small fw-semibold ${r.is_completed ? 'text-decoration-line-through text-secondary' : ''}">${CT.escapeHtml(r.title)}</div>
+            <div class="text-secondary" style="font-size:0.75rem;">${CT.formatDateTime(r.due_at)}</div>
+            ${r.overdue ? `<span class="badge bg-danger-subtle text-danger">Overdue</span>` : `<span class="badge bg-secondary-subtle text-secondary text-capitalize">${CT.escapeHtml(r.reminder_type.replace("_"," "))}</span>`}
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-success js-toggle-rem" data-id="${r.id}" data-done="${r.is_completed ? '0' : '1'}" title="${r.is_completed ? 'Reopen' : 'Mark complete'}"><i class="bi bi-${r.is_completed ? 'arrow-counterclockwise' : 'check2'}"></i></button>
+            <button class="btn btn-sm btn-outline-danger js-del-rem" data-id="${r.id}" title="Delete"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>`).join("");
+
+      list.querySelectorAll(".js-toggle-rem").forEach((b) => b.addEventListener("click", async () => {
+        await CT.apiFetch(`/api/reminders/${b.dataset.id}`, { method: "PUT", body: { is_completed: b.dataset.done === "1" } });
+        loadAll();
+      }));
+      list.querySelectorAll(".js-del-rem").forEach((b) => b.addEventListener("click", async () => {
+        await CT.apiFetch(`/api/reminders/${b.dataset.id}`, { method: "DELETE" });
+        loadAll();
+      }));
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    }
+  }
+
+  document.getElementById("remForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/reminders", {
+        method: "POST",
+        body: {
+          title: document.getElementById("remTitle").value.trim(),
+          reminder_type: document.getElementById("remType").value,
+          due_at: new Date(document.getElementById("remDue").value).toISOString(),
+          notes: document.getElementById("remNotes").value.trim() || null,
+        },
+      });
+      e.target.reset();
+      CT.toast("Reminder added.");
+      loadAll();
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    }
+  });
+
+  document.getElementById("prevMonth").addEventListener("click", () => { current.setMonth(current.getMonth() - 1); renderCalendar(); });
+  document.getElementById("nextMonth").addEventListener("click", () => { current.setMonth(current.getMonth() + 1); renderCalendar(); });
+  document.getElementById("todayBtn").addEventListener("click", () => { current = new Date(); renderCalendar(); });
+  loadAll();
+</script>
+{% endblock %}

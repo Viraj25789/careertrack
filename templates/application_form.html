@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ct-card p-4" style="max-width: 960px;">
+  <form id="appForm">
+    <div class="row g-3">
+      <div class="col-12"><h2 class="h6 fw-bold text-primary mb-0">Core Details</h2></div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Company Name *</label>
+        <input type="text" class="form-control" id="company" required maxlength="150" value="{{ app_record.company if app_record else '' }}" placeholder="e.g. TatvaSoft">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Job Title *</label>
+        <input type="text" class="form-control" id="role" required maxlength="150" value="{{ app_record.role if app_record else '' }}" placeholder="e.g. Junior Python Backend Developer">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Status *</label>
+        <select class="form-select" id="status">
+          {% for s in all_statuses %}
+          <option value="{{ s }}" {% if (app_record and app_record.status == s) or (not app_record and s == 'applied') %}selected{% endif %}>{{ s|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Date Applied *</label>
+        <input type="date" class="form-control" id="applied_date" required value="{{ app_record.applied_date.isoformat() if app_record and app_record.applied_date else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Job Category</label>
+        <select class="form-select" id="category">
+          <option value="">Select category...</option>
+          {% for cat in ['Python Developer', 'Backend Developer', 'Data Analyst', 'AI/ML Trainee', 'Full-Stack Developer', 'Software Developer', 'Internship'] %}
+          <option value="{{ cat }}" {% if app_record and app_record.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Location</label>
+        <input type="text" class="form-control" id="location" value="{{ app_record.location or '' if app_record else '' }}" placeholder="e.g. Ahmedabad, Gujarat">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Work Mode</label>
+        <select class="form-select" id="work_mode">
+          <option value="">Not specified</option>
+          {% for m in ['Remote', 'Hybrid', 'On-site'] %}
+          <option value="{{ m }}" {% if app_record and app_record.work_mode == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Employment Type</label>
+        <select class="form-select" id="employment_type">
+          <option value="">Not specified</option>
+          {% for t in ['Full-time', 'Trainee', 'Internship', 'Part-time', 'Contract'] %}
+          <option value="{{ t }}" {% if app_record and app_record.employment_type == t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Salary Range</label>
+        <input type="text" class="form-control" id="salary_range" value="{{ app_record.salary_range or '' if app_record else '' }}" placeholder="e.g. 3.5 – 5 LPA">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Experience Requirement</label>
+        <input type="text" class="form-control" id="experience_req" value="{{ app_record.experience_req or '' if app_record else '' }}" placeholder="e.g. 0–1 years / Fresher">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Application Source</label>
+        <input type="text" class="form-control" id="source" value="{{ app_record.source or '' if app_record else '' }}" placeholder="LinkedIn, Naukri, Referral...">
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold">Job Posting URL</label>
+        <input type="url" class="form-control" id="job_link" value="{{ app_record.job_link or '' if app_record else '' }}" placeholder="https://...">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Resume Version Used</label>
+        <input type="text" class="form-control" id="resume_version" value="{{ app_record.resume_version or '' if app_record else '' }}" placeholder="e.g. Python_Backend_v2.pdf">
+      </div>
+
+      <div class="col-12 pt-2"><h2 class="h6 fw-bold text-primary mb-0">Dates &amp; Recruiter Contact</h2></div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Next Follow-up Date</label>
+        <input type="date" class="form-control" id="next_follow_up_date" value="{{ app_record.next_follow_up_date.isoformat() if app_record and app_record.next_follow_up_date else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Application Deadline</label>
+        <input type="date" class="form-control" id="deadline_date" value="{{ app_record.deadline_date.isoformat() if app_record and app_record.deadline_date else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">Recruiter Name</label>
+        <input type="text" class="form-control" id="recruiter_name" value="{{ app_record.recruiter_name or '' if app_record else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Recruiter Email</label>
+        <input type="email" class="form-control" id="recruiter_email" value="{{ app_record.recruiter_email or '' if app_record else '' }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Contact Info / Phone / LinkedIn</label>
+        <input type="text" class="form-control" id="contact_info" value="{{ app_record.contact_info or '' if app_record else '' }}">
+      </div>
+
+      <div class="col-12 pt-2"><h2 class="h6 fw-bold text-primary mb-0">Description &amp; Notes</h2></div>
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Job Description <small class="text-secondary fw-normal">(powers Skills Gap demand analysis)</small></label>
+        <textarea class="form-control" id="job_description" rows="4" placeholder="Paste the job description here...">{{ app_record.job_description or '' if app_record else '' }}</textarea>
+      </div>
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Personal Notes</label>
+        <textarea class="form-control" id="notes" rows="3" placeholder="Referral notes, key talking points, salary notes...">{{ app_record.notes or '' if app_record else '' }}</textarea>
+      </div>
+      {% if app_record %}
+      <div class="col-12">
+        <label class="form-label small fw-semibold">Status Change Note <small class="text-secondary fw-normal">(recorded if status changes)</small></label>
+        <input type="text" class="form-control" id="status_change_note" placeholder="e.g. Cleared coding test, HR scheduled technical round">
+      </div>
+      {% endif %}
+
+      <div class="col-12 d-flex gap-2 pt-2">
+        <button type="submit" class="btn btn-ct-primary px-4" id="saveAppBtn">
+          <i class="bi bi-check2-circle me-1"></i>{{ "Save Changes" if app_record else "Save Application" }}
+        </button>
+        <a href="{{ '/applications/' ~ app_record.id if app_record else '/applications' }}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const editingId = {{ app_record.id if app_record else 'null' }};
+  const dateInput = document.getElementById("applied_date");
+  if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+
+  const valOrNull = (id) => {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const v = el.value.trim();
+    return v === "" ? null : v;
+  };
+
+  document.getElementById("appForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("saveAppBtn");
+    btn.disabled = true;
+    const payload = {
+      company: document.getElementById("company").value.trim(),
+      role: document.getElementById("role").value.trim(),
+      status: document.getElementById("status").value,
+      applied_date: document.getElementById("applied_date").value,
+      category: valOrNull("category"),
+      location: valOrNull("location"),
+      work_mode: valOrNull("work_mode"),
+      employment_type: valOrNull("employment_type"),
+      salary_range: valOrNull("salary_range"),
+      experience_req: valOrNull("experience_req"),
+      source: valOrNull("source"),
+      job_link: valOrNull("job_link"),
+      resume_version: valOrNull("resume_version"),
+      next_follow_up_date: valOrNull("next_follow_up_date"),
+      deadline_date: valOrNull("deadline_date"),
+      recruiter_name: valOrNull("recruiter_name"),
+      recruiter_email: valOrNull("recruiter_email"),
+      contact_info: valOrNull("contact_info"),
+      job_description: valOrNull("job_description"),
+      notes: valOrNull("notes"),
+    };
+    if (editingId) {
+      payload.status_change_note = valOrNull("status_change_note");
+    }
+
+    try {
+      const saved = await CT.apiFetch(editingId ? `/applications/${editingId}` : "/applications", {
+        method: editingId ? "PUT" : "POST",
+        body: payload,
+      });
+      CT.toast(editingId ? "Application updated." : "Application added.");
+      window.location.href = `/applications/${saved.id}`;
+    } catch (err) {
+      CT.toast(err.message, "danger");
+      btn.disabled = false;
+    }
+  });
+</script>
+{% endblock %}

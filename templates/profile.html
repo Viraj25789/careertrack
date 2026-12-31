@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="profLoading" class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+
+<div id="profContent" class="d-none">
+  <!-- Header Card -->
+  <div class="ct-card p-4 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1" id="pNameDisplay">—</h2>
+        <div class="text-secondary small" id="pHeadlineDisplay">Add your career headline, skills, education, and projects.</div>
+        <div class="small text-secondary mt-1" id="pLocDisplay"></div>
+      </div>
+      <div class="d-flex align-items-center gap-3 flex-wrap">
+        <div class="text-end">
+          <div class="small text-secondary">Profile Completeness</div>
+          <div class="ct-score-pill" id="pCompPct">0%</div>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" id="loadStarterBtn"><i class="bi bi-magic me-1"></i>Load Viraj Parmar Starter Profile</button>
+        <button class="btn btn-sm btn-ct-primary" data-bs-toggle="modal" data-bs-target="#editProfileModal"><i class="bi bi-pencil me-1"></i>Edit Profile</button>
+      </div>
+    </div>
+    <div class="progress mt-3" style="height: 8px;"><div class="progress-bar bg-primary" id="pCompBar" style="width:0%;"></div></div>
+  </div>
+
+  <ul class="nav nav-pills mb-3 flex-nowrap overflow-auto pb-1">
+    <li class="nav-item"><button class="nav-link text-nowrap active" data-bs-toggle="pill" data-bs-target="#piOverview">Completeness &amp; Actions</button></li>
+    <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="pill" data-bs-target="#piReadiness">Career Readiness</button></li>
+    <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="pill" data-bs-target="#piRoles">Role Suitability</button></li>
+    <li class="nav-item"><button class="nav-link text-nowrap" data-bs-toggle="pill" data-bs-target="#piEvidence">Projects &amp; Evidence</button></li>
+  </ul>
+
+  <div class="tab-content">
+    <!-- Tab 1: Completeness & Recommendations -->
+    <div class="tab-pane fade show active" id="piOverview">
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="ct-card p-3 h-100">
+            <h3 class="h6 fw-bold mb-3">Profile Completeness Checklist</h3>
+            <div id="pChecklist"></div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="ct-card p-3 h-100">
+            <h3 class="h6 fw-bold mb-3">Prioritized Improvement Recommendations</h3>
+            <div id="pRecs" class="d-flex flex-column gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: 9-Category Career Readiness -->
+    <div class="tab-pane fade" id="piReadiness">
+      <div class="alert alert-info small mb-3">
+        <i class="bi bi-info-circle me-1"></i>
+        <strong>Evidence honesty rule:</strong> CareerTrack distinguishes <em>user-confirmed skills</em>, <em>skills backed by project evidence</em>, and <em>skills needing verification</em>. Listing a skill never automatically proves proficiency.
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">User-Confirmed Skills</div><div class="h4 fw-bold mb-0" id="evConfirmedCount">0</div></div></div>
+        <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">Backed by Project Evidence</div><div class="h4 fw-bold text-success mb-0" id="evProjCount">0</div></div></div>
+        <div class="col-md-4"><div class="ct-card p-3"><div class="small text-secondary">Needs Further Verification</div><div class="h4 fw-bold text-warning-emphasis mb-0" id="evVerifCount">0</div></div></div>
+      </div>
+      <div class="row g-3" id="pReadinessGrid"></div>
+    </div>
+
+    <!-- Tab 3: 6-Role Suitability -->
+    <div class="tab-pane fade" id="piRoles">
+      <div class="row g-3" id="pRolesGrid"></div>
+    </div>
+
+    <!-- Tab 4: Editable Projects, Education, Experience & Skills -->
+    <div class="tab-pane fade" id="piEvidence">
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="ct-card p-3 mb-3"><h3 class="h6 fw-bold mb-2">Education</h3><div id="pEduList"></div></div>
+          <div class="ct-card p-3 mb-3"><h3 class="h6 fw-bold mb-2">Experience</h3><div id="pExpList"></div></div>
+          <div class="ct-card p-3"><h3 class="h6 fw-bold mb-2">Certifications</h3><div id="pCertList"></div></div>
+        </div>
+        <div class="col-lg-6">
+          <div class="ct-card p-3 mb-3"><h3 class="h6 fw-bold mb-2">Projects</h3><div id="pProjList"></div></div>
+          <div class="ct-card p-3">
+            <h3 class="h6 fw-bold mb-2">Baseline Resume (PDF/DOCX)</h3>
+            <form id="resumeUploadForm" class="d-flex gap-2 align-items-center">
+              <input type="file" class="form-control form-control-sm" id="profileResumeFile" accept=".pdf,.docx" required>
+              <button type="submit" class="btn btn-sm btn-ct-primary text-nowrap">Upload</button>
+            </form>
+            <small class="text-secondary d-block mt-1" id="pResumeStatus"></small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" id="editProfileForm">
+      <div class="modal-header"><h5 class="modal-title h6 fw-bold">Edit Profile Information</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Full Name</label><input class="form-control form-control-sm" id="epName"></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Location</label><input class="form-control form-control-sm" id="epLoc"></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Headline</label><input class="form-control form-control-sm" id="epHeadline"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Bio / Summary</label><textarea class="form-control form-control-sm" id="epBio" rows="2"></textarea></div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-4"><label class="form-label small fw-semibold">GitHub URL</label><input type="url" class="form-control form-control-sm" id="epGithub" placeholder="https://github.com/..."></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">LinkedIn URL</label><input type="url" class="form-control form-control-sm" id="epLinkedin" placeholder="https://linkedin.com/in/..."></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Portfolio URL</label><input type="url" class="form-control form-control-sm" id="epPortfolio" placeholder="https://..."></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Education (JSON array)</label><textarea class="form-control form-control-sm font-monospace" id="epEdu" rows="3"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Experience (JSON array)</label><textarea class="form-control form-control-sm font-monospace" id="epExp" rows="3"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Projects (JSON array)</label><textarea class="form-control form-control-sm font-monospace" id="epProj" rows="5"></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Certifications (JSON array)</label><textarea class="form-control form-control-sm font-monospace" id="epCerts" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-ct-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let profData = null;
+  const epModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("editProfileModal"));
+
+  function renderProfile(data) {
+    profData = data;
+    document.getElementById("profLoading").classList.add("d-none");
+    document.getElementById("profContent").classList.remove("d-none");
+
+    const p = data.profile;
+    document.getElementById("pNameDisplay").textContent = p.full_name || p.username;
+    document.getElementById("pHeadlineDisplay").textContent = p.headline || "Click 'Edit Profile' or load the starter profile to begin analysis.";
+    document.getElementById("pLocDisplay").innerHTML = p.location ? `<i class="bi bi-geo-alt me-1"></i>${CT.escapeHtml(p.location)}` : "";
+    document.getElementById("pCompPct").textContent = `${data.completeness.percentage}%`;
+    document.getElementById("pCompBar").style.width = `${data.completeness.percentage}%`;
+
+    document.getElementById("pChecklist").innerHTML = data.completeness.checks.map((c) => `
+      <div class="d-flex align-items-start gap-2 py-2 border-bottom small">
+        <i class="bi ${c.passed ? 'bi-check-circle-fill text-success' : 'bi-circle text-secondary'} mt-1"></i>
+        <div>
+          <div class="fw-semibold ${c.passed ? '' : 'text-danger'}">${CT.escapeHtml(c.label)} <span class="text-secondary fw-normal">(${c.weight}%)</span></div>
+          ${!c.passed ? `<div class="text-secondary" style="font-size:0.78rem;">${CT.escapeHtml(c.hint)}</div>` : ""}
+        </div>
+      </div>`).join("");
+
+    document.getElementById("pRecs").innerHTML = data.recommendations.map((r) => `
+      <div class="p-3 rounded-3 border">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="fw-semibold small">${CT.escapeHtml(r.title)}</span>
+          ${CT.priorityBadge(r.priority)}
+        </div>
+        <div class="small text-secondary">${CT.escapeHtml(r.action)}</div>
+      </div>`).join("");
+
+    document.getElementById("evConfirmedCount").textContent = data.skill_evidence_summary.user_confirmed.length;
+    document.getElementById("evProjCount").textContent = data.skill_evidence_summary.project_evidence.length;
+    document.getElementById("evVerifCount").textContent = data.skill_evidence_summary.needs_verification.length;
+
+    document.getElementById("pReadinessGrid").innerHTML = data.career_readiness.map((cr) => `
+      <div class="col-md-6 col-xl-4">
+        <div class="ct-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="h6 fw-bold mb-0">${CT.escapeHtml(cr.category)}</h4>
+            <span class="fw-bold text-primary">${cr.score}%</span>
+          </div>
+          <div class="progress mb-2" style="height: 7px;"><div class="progress-bar ${cr.score >= 70 ? 'bg-success' : cr.score >= 45 ? 'bg-primary' : 'bg-warning'}" style="width:${cr.score}%;"></div></div>
+          <div class="small text-secondary mb-2">${CT.escapeHtml(cr.status)} — ${CT.escapeHtml(cr.note)}</div>
+          ${cr.evidenced.length ? `<div style="font-size:0.75rem;"><strong class="text-success">Evidence:</strong> ${CT.escapeHtml(cr.evidenced.join(", "))}</div>` : ""}
+          ${cr.unverified.length ? `<div style="font-size:0.75rem;"><strong class="text-warning-emphasis">Needs Verification:</strong> ${CT.escapeHtml(cr.unverified.join(", "))}</div>` : ""}
+          ${cr.missing.length ? `<div style="font-size:0.75rem;"><strong class="text-danger">Missing:</strong> ${CT.escapeHtml(cr.missing.join(", "))}</div>` : ""}
+        </div>
+      </div>`).join("");
+
+    document.getElementById("pRolesGrid").innerHTML = data.role_suitability.map((r) => `
+      <div class="col-lg-6">
+        <div class="ct-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h4 class="h6 fw-bold mb-0">${CT.escapeHtml(r.role)}</h4>
+            <span class="badge bg-primary-subtle text-primary fs-6">${r.fit_score}% match</span>
+          </div>
+          <div class="small mb-2"><strong>Matching:</strong> ${r.matching_skills.length ? r.matching_skills.map((s) => `<span class="badge bg-success-subtle text-success me-1 mb-1">${CT.escapeHtml(s)}</span>`).join("") : "None listed"}</div>
+          <div class="small mb-2"><strong>Missing:</strong> ${r.missing_skills.length ? r.missing_skills.map((s) => `<span class="badge bg-danger-subtle text-danger me-1 mb-1">${CT.escapeHtml(s)}</span>`).join("") : "Core skills covered"}</div>
+          <div class="small mb-2"><strong>Relevant Projects:</strong> ${r.relevant_projects.length ? CT.escapeHtml(r.relevant_projects.map((rp) => rp.name).join(", ")) : "None mapped"}</div>
+          <div class="small mb-2"><strong>Recommended Learning:</strong><ul class="mb-0 ps-3">${r.recommended_learning.map((l) => `<li>${CT.escapeHtml(l)}</li>`).join("")}</ul></div>
+          <div class="small text-secondary mt-2"><strong>Interview Topics:</strong> ${CT.escapeHtml(r.interview_topics.join(", "))}</div>
+        </div>
+      </div>`).join("");
+
+    document.getElementById("pEduList").innerHTML = p.education.length
+      ? p.education.map((e) => `<div class="mb-2 small"><div class="fw-semibold">${CT.escapeHtml(e.degree)}</div><div class="text-secondary">${CT.escapeHtml(e.institution)} · ${CT.escapeHtml(e.years)} · ${CT.escapeHtml(e.score)}</div></div>`).join("")
+      : `<div class="small text-secondary">No education added.</div>`;
+
+    document.getElementById("pExpList").innerHTML = p.experience.length
+      ? p.experience.map((e) => `<div class="mb-2 small"><div class="fw-semibold">${CT.escapeHtml(e.role)} — ${CT.escapeHtml(e.company)}</div><div class="text-secondary">${CT.escapeHtml(e.duration)}</div><div>${CT.escapeHtml(e.description)}</div></div>`).join("")
+      : `<div class="small text-secondary">No experience added.</div>`;
+
+    document.getElementById("pCertList").innerHTML = p.certifications.length
+      ? p.certifications.map((c) => `<div class="small mb-1"><i class="bi bi-award text-primary me-1"></i><strong>${CT.escapeHtml(c.title)}</strong> — ${CT.escapeHtml(c.issuer)}</div>`).join("")
+      : `<div class="small text-secondary">No certifications added.</div>`;
+
+    document.getElementById("pProjList").innerHTML = p.projects.length
+      ? p.projects.map((pr) => `<div class="p-2 border rounded-3 mb-2 small"><div class="d-flex justify-content-between"><strong>${CT.escapeHtml(pr.name)}</strong>${pr.github_url ? `<a href="${CT.safeHref(pr.github_url)}" target="_blank" rel="noopener noreferrer">GitHub</a>` : `<span class="text-danger">No GitHub link</span>`}</div><div class="text-primary" style="font-size:0.75rem;">${CT.escapeHtml(pr.tech_stack)}</div><div class="text-secondary">${CT.escapeHtml(pr.description)}</div></div>`).join("")
+      : `<div class="small text-secondary">No projects added.</div>`;
+
+    document.getElementById("pResumeStatus").textContent = p.resume_filename ? `Saved resume: ${p.resume_filename}` : "No resume uploaded yet.";
+
+    // Pre-fill edit modal
+    document.getElementById("epName").value = p.full_name || "";
+    document.getElementById("epLoc").value = p.location || "";
+    document.getElementById("epHeadline").value = p.headline || "";
+    document.getElementById("epBio").value = p.bio || "";
+    document.getElementById("epGithub").value = p.github_url || "";
+    document.getElementById("epLinkedin").value = p.linkedin_url || "";
+    document.getElementById("epPortfolio").value = p.portfolio_url || "";
+    document.getElementById("epEdu").value = JSON.stringify(p.education, null, 2);
+    document.getElementById("epExp").value = JSON.stringify(p.experience, null, 2);
+    document.getElementById("epProj").value = JSON.stringify(p.projects, null, 2);
+    document.getElementById("epCerts").value = JSON.stringify(p.certifications, null, 2);
+  }
+
+  async function loadProfile() {
+    try { renderProfile(await CT.apiFetch("/api/profile/intelligence")); }
+    catch (err) { CT.toast(err.message, "danger"); }
+  }
+
+  document.getElementById("loadStarterBtn").addEventListener("click", async () => {
+    const ok = await CT.confirm("Populate your profile with Viraj Parmar's editable education, skills, projects, internship, and certifications? (No fake applications will be added.)", "Load Starter Profile", "Load Profile", false);
+    if (!ok) return;
+    try {
+      renderProfile(await CT.apiFetch("/api/profile/load-starter", { method: "POST" }));
+      CT.toast("Starter profile loaded! Feel free to customize every field.");
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("editProfileForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        full_name: document.getElementById("epName").value.trim(),
+        location: document.getElementById("epLoc").value.trim(),
+        headline: document.getElementById("epHeadline").value.trim(),
+        bio: document.getElementById("epBio").value.trim(),
+        github_url: document.getElementById("epGithub").value.trim() || null,
+        linkedin_url: document.getElementById("epLinkedin").value.trim() || null,
+        portfolio_url: document.getElementById("epPortfolio").value.trim() || null,
+        education: JSON.parse(document.getElementById("epEdu").value || "[]"),
+        experience: JSON.parse(document.getElementById("epExp").value || "[]"),
+        projects: JSON.parse(document.getElementById("epProj").value || "[]"),
+        certifications: JSON.parse(document.getElementById("epCerts").value || "[]"),
+      };
+      renderProfile(await CT.apiFetch("/api/profile", { method: "PUT", body: payload }));
+      epModal.hide();
+      CT.toast("Profile updated and re-analyzed.");
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("resumeUploadForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const file = document.getElementById("profileResumeFile").files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res = await CT.apiFetch("/api/profile/resume", { method: "POST", body: fd });
+      CT.toast(res.message);
+      loadProfile();
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  loadProfile();
+</script>
+{% endblock %}

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-secondary small mb-3">
+  <i class="bi bi-shield-check me-1"></i>
+  <strong>100% Local &amp; Transparent:</strong> Your resume is parsed and scored locally on this server without sending personal data to any external AI API. Scores reflect keyword/concept overlap only and do <strong>not</strong> predict hiring success or ATS approval.
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="ct-card p-3">
+      <h2 class="h6 fw-bold mb-3">Compare Resume vs Job Description</h2>
+      <form id="matchForm">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Target Role</label>
+          <select class="form-select form-select-sm" id="mRole">
+            {% for r in role_options %}
+            <option value="{{ r }}">{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Upload Resume (.pdf or .docx, max 5 MB)</label>
+          <input type="file" class="form-control form-control-sm" id="mFile" accept=".pdf,.docx">
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="mUseSaved">
+          <label class="form-check-label small" for="mUseSaved">Or use resume saved in Profile Intelligence</label>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Or Paste Resume Text</label>
+          <textarea class="form-control form-control-sm" id="mResumeText" rows="5" placeholder="Paste your resume text here..."></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Job Description *</label>
+          <textarea class="form-control form-control-sm" id="mJD" rows="6" placeholder="Paste the full job description here..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-ct-primary w-100" id="analyzeBtn"><i class="bi bi-cpu me-1"></i>Analyze Match</button>
+      </form>
+    </div>
+
+    <div class="ct-card p-3 mt-3">
+      <h3 class="h6 fw-bold mb-2">Recent Match History</h3>
+      <div id="matchHistory"><div class="small text-secondary">Loading...</div></div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div id="matchResultCard" class="ct-card p-4">
+      <div class="ct-empty">
+        <div class="ct-empty-icon"><i class="bi bi-file-earmark-check"></i></div>
+        <h3 class="h6 fw-bold">Ready to analyze</h3>
+        <p class="small mb-0">Upload a PDF/DOCX resume (or paste text) alongside a job description to see a transparent weighted breakdown, missing skills, and interview prep ideas.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function renderResult(res) {
+    const card = document.getElementById("matchResultCard");
+    card.innerHTML = `
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+          <h3 class="h5 fw-bold mb-0">${CT.escapeHtml(res.target_role)}</h3>
+          <small class="text-secondary">Resume: ${CT.escapeHtml(res.resume_name || "Pasted Resume")}</small>
+        </div>
+        <div class="text-end">
+          <div class="small text-secondary">Overlap Score</div>
+          <div class="ct-score-pill">${res.overall_score}%</div>
+        </div>
+      </div>
+      <div class="progress mb-4" style="height: 10px;"><div class="progress-bar ${res.overall_score >= 70 ? 'bg-success' : res.overall_score >= 45 ? 'bg-primary' : 'bg-warning'}" style="width:${res.overall_score}%;"></div></div>
+
+      <h4 class="h6 fw-bold mb-2">Transparent Scoring Breakdown</h4>
+      <div class="mb-4">
+        ${res.scoring_breakdown.map((b) => `
+          <div class="py-2 border-bottom small">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="fw-semibold">${CT.escapeHtml(b.component)}</span>
+              <strong>${b.score} / ${b.max}</strong>
+            </div>
+            <div class="progress mb-1" style="height:6px;"><div class="progress-bar bg-primary" style="width:${Math.round((b.score/b.max)*100)}%;"></div></div>
+            <div class="text-secondary" style="font-size:0.78rem;">${CT.escapeHtml(b.detail)}</div>
+          </div>`).join("")}
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <div class="small fw-bold text-success mb-1">Matching Skills (${res.matching_skills.length})</div>
+          <div>${res.matching_skills.length ? res.matching_skills.map((s) => `<span class="badge bg-success-subtle text-success me-1 mb-1">${CT.escapeHtml(s)}</span>`).join("") : `<span class="small text-secondary">None</span>`}</div>
+        </div>
+        <div class="col-md-4">
+          <div class="small fw-bold text-warning-emphasis mb-1">Partial Match (${res.partial_skills.length})</div>
+          <div>${res.partial_skills.length ? res.partial_skills.map((s) => `<span class="badge bg-warning-subtle text-warning-emphasis me-1 mb-1">${CT.escapeHtml(s)}</span>`).join("") : `<span class="small text-secondary">None</span>`}</div>
+        </div>
+        <div class="col-md-4">
+          <div class="small fw-bold text-danger mb-1">Missing Skills (${res.missing_skills.length})</div>
+          <div>${res.missing_skills.length ? res.missing_skills.map((s) => `<span class="badge bg-danger-subtle text-danger me-1 mb-1">${CT.escapeHtml(s)}</span>`).join("") : `<span class="small text-secondary">None!</span>`}</div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3 small">
+        <div class="col-md-6"><div class="p-2 px-3 rounded border"><strong>Education:</strong> ${CT.escapeHtml(res.education_compatibility)}</div></div>
+        <div class="col-md-6"><div class="p-2 px-3 rounded border"><strong>Experience:</strong> ${CT.escapeHtml(res.experience_compatibility)}</div></div>
+      </div>
+
+      <div class="mb-3">
+        <h4 class="h6 fw-bold mb-1">Suggested Resume Improvements</h4>
+        <ul class="small mb-0">${res.resume_improvements.map((s) => `<li>${CT.escapeHtml(s)}</li>`).join("")}</ul>
+      </div>
+      <div class="mb-3">
+        <h4 class="h6 fw-bold mb-1">Suggested Interview Preparation</h4>
+        <ul class="small mb-0">${res.interview_preparation.map((s) => `<li>${CT.escapeHtml(s)}</li>`).join("")}</ul>
+      </div>
+      <div class="alert alert-light border small mb-0"><i class="bi bi-info-circle me-1"></i>${CT.escapeHtml(res.disclaimer)}</div>`;
+  }
+
+  async function loadHistory() {
+    const el = document.getElementById("matchHistory");
+    try {
+      const items = await CT.apiFetch("/api/matcher/history");
+      if (!items.length) {
+        el.innerHTML = `<div class="small text-secondary">No past analyses yet.</div>`;
+        return;
+      }
+      el.innerHTML = items.map((item) => `
+        <div class="py-2 border-bottom d-flex justify-content-between align-items-center small">
+          <div class="min-w-0">
+            <div class="fw-semibold text-truncate">${CT.escapeHtml(item.target_role)} (${item.overall_score}%)</div>
+            <div class="text-secondary" style="font-size:0.74rem;">${CT.escapeHtml(item.resume_name)} · ${CT.formatDate(item.created_at)}</div>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-outline-primary js-view-hist" data-idx="${items.indexOf(item)}" aria-label="View match result" title="View match result"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-outline-danger js-del-hist" data-id="${item.id}" aria-label="Delete match history" title="Delete match history"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>`).join("");
+      el.querySelectorAll(".js-view-hist").forEach((b) => b.addEventListener("click", () => renderResult(items[Number(b.dataset.idx)].result)));
+      el.querySelectorAll(".js-del-hist").forEach((b) => b.addEventListener("click", async () => {
+        await CT.apiFetch(`/api/matcher/history/${b.dataset.id}`, { method: "DELETE" });
+        loadHistory();
+      }));
+    } catch (err) {
+      el.innerHTML = `<div class="small text-danger">${CT.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("matchForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("analyzeBtn");
+    btn.disabled = true;
+    const fd = new FormData();
+    fd.append("target_role", document.getElementById("mRole").value);
+    fd.append("job_description", document.getElementById("mJD").value.trim());
+    fd.append("resume_text", document.getElementById("mResumeText").value.trim());
+    fd.append("use_saved_resume", document.getElementById("mUseSaved").checked ? "true" : "false");
+    const file = document.getElementById("mFile").files[0];
+    if (file) fd.append("resume_file", file);
+    try {
+      const res = await CT.apiFetch("/api/matcher/analyze", { method: "POST", body: fd });
+      renderResult(res);
+      loadHistory();
+      CT.toast(`Analysis complete: ${res.overall_score}% keyword overlap.`);
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  loadHistory();
+</script>
+{% endblock %}

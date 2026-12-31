@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h2 class="h4 fw-bold mb-0">{{ app_record.company }}</h2>
+      <span class="ct-badge ct-badge-{{ app_record.status }}">{{ app_record.status }}</span>
+    </div>
+    <div class="text-secondary">{{ app_record.role }}{% if app_record.location %} · {{ app_record.location }}{% endif %}{% if app_record.work_mode %} ({{ app_record.work_mode }}){% endif %}</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if app_record.job_link %}
+    <a href="{{ app_record.job_link }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right me-1"></i>Job Post</a>
+    {% endif %}
+    <a href="/applications/{{ app_record.id }}/edit" class="btn btn-sm btn-ct-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+    <button id="deleteAppBtn" class="btn btn-sm btn-outline-danger" aria-label="Delete application" title="Delete application"><i class="bi bi-trash"></i></button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="ct-card p-4 mb-3">
+      <h3 class="h6 fw-bold mb-3">Application Summary</h3>
+      <div class="row g-3 small">
+        <div class="col-sm-4"><div class="text-secondary">Applied Date</div><div class="fw-semibold">{{ app_record.applied_date }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Category</div><div class="fw-semibold">{{ app_record.category or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Employment Type</div><div class="fw-semibold">{{ app_record.employment_type or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Salary Range</div><div class="fw-semibold">{{ app_record.salary_range or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Experience Req</div><div class="fw-semibold">{{ app_record.experience_req or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Source</div><div class="fw-semibold">{{ app_record.source or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Next Follow-up</div><div class="fw-semibold">{{ app_record.next_follow_up_date or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Deadline</div><div class="fw-semibold">{{ app_record.deadline_date or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Resume Version</div><div class="fw-semibold">{{ app_record.resume_version or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Recruiter</div><div class="fw-semibold">{{ app_record.recruiter_name or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Recruiter Email</div><div class="fw-semibold">{{ app_record.recruiter_email or '—' }}</div></div>
+        <div class="col-sm-4"><div class="text-secondary">Contact Info</div><div class="fw-semibold">{{ app_record.contact_info or '—' }}</div></div>
+      </div>
+
+      {% if app_record.notes %}
+      <hr>
+      <div class="small text-secondary mb-1">Personal Notes</div>
+      <p class="small mb-0" style="white-space: pre-wrap;">{{ app_record.notes }}</p>
+      {% endif %}
+
+      {% if app_record.job_description %}
+      <hr>
+      <div class="small text-secondary mb-1">Saved Job Description</div>
+      <div class="small p-3 rounded-3" style="background: var(--ct-surface-muted); white-space: pre-wrap; max-height: 260px; overflow-y: auto;">{{ app_record.job_description }}</div>
+      {% endif %}
+    </div>
+
+    <!-- Timestamped Notes -->
+    <div class="ct-card p-4">
+      <h3 class="h6 fw-bold mb-3">Notes &amp; Follow-up Log</h3>
+      <form id="addNoteForm" class="mb-3">
+        <div class="mb-2">
+          <input type="text" class="form-control form-control-sm" id="noteTitle" placeholder="Title (optional), e.g. Recruiter Call">
+        </div>
+        <div class="mb-2">
+          <textarea class="form-control form-control-sm" id="noteContent" rows="2" placeholder="Write a note..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-ct-primary">Add Note</button>
+      </form>
+      <div id="notesList">
+        {% for n in note_entries %}
+        <div class="p-2 px-3 rounded-3 border mb-2 d-flex justify-content-between align-items-start gap-2">
+          <div>
+            {% if n.title %}<div class="small fw-semibold">{{ n.title }}</div>{% endif %}
+            <div class="small" style="white-space: pre-wrap;">{{ n.content }}</div>
+            <small class="text-secondary">{{ n.created_at.strftime('%d %b %Y, %H:%M UTC') }}</small>
+          </div>
+          <button class="btn btn-sm btn-link text-danger p-0 js-del-note" data-id="{{ n.id }}" title="Delete note"><i class="bi bi-x-lg"></i></button>
+        </div>
+        {% else %}
+        <p class="small text-secondary mb-0">No extra notes added yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <!-- Quick Status Transition -->
+    <div class="ct-card p-3 mb-3">
+      <h3 class="h6 fw-bold mb-2">Move Application Status</h3>
+      <form id="statusForm">
+        <select class="form-select form-select-sm mb-2" id="newStatus">
+          {% for s in allowed_next %}
+          <option value="{{ s }}" {% if s == app_record.status %}selected{% endif %}>{{ s|title }}</option>
+          {% endfor %}
+        </select>
+        <input type="text" class="form-control form-control-sm mb-2" id="statusNote" placeholder="Optional note for history">
+        <button type="submit" class="btn btn-sm btn-ct-primary w-100">Update Status</button>
+      </form>
+    </div>
+
+    <!-- Status History Timeline -->
+    <div class="ct-card p-3">
+      <h3 class="h6 fw-bold mb-3">Status History</h3>
+      <div class="ct-timeline">
+        {% for h in history %}
+        <div class="ct-timeline-item">
+          <span class="ct-timeline-dot"></span>
+          <div class="small fw-semibold">
+            {% if h.previous_status %}{{ h.previous_status|title }} → {% endif %}{{ h.new_status|title }}
+          </div>
+          {% if h.notes %}<div class="small text-secondary">{{ h.notes }}</div>{% endif %}
+          <small class="text-secondary">{{ h.changed_at.strftime('%d %b %Y, %H:%M UTC') }}</small>
+        </div>
+        {% else %}
+        <div class="small text-secondary">No history recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const appId = {{ app_record.id }};
+
+  document.getElementById("statusForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch(`/applications/${appId}`, {
+        method: "PUT",
+        body: {
+          status: document.getElementById("newStatus").value,
+          status_change_note: document.getElementById("statusNote").value.trim() || null,
+        },
+      });
+      CT.toast("Status updated.");
+      window.location.reload();
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    }
+  });
+
+  document.getElementById("addNoteForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch(`/api/applications/${appId}/notes`, {
+        method: "POST",
+        body: {
+          title: document.getElementById("noteTitle").value.trim() || null,
+          content: document.getElementById("noteContent").value.trim(),
+        },
+      });
+      window.location.reload();
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    }
+  });
+
+  document.querySelectorAll(".js-del-note").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await CT.apiFetch(`/api/notes/${btn.dataset.id}`, { method: "DELETE" });
+        window.location.reload();
+      } catch (err) {
+        CT.toast(err.message, "danger");
+      }
+    });
+  });
+
+  document.getElementById("deleteAppBtn").addEventListener("click", async () => {
+    const ok = await CT.confirm("Permanently delete this application, its status history, and notes?", "Delete Application", "Delete");
+    if (!ok) return;
+    try {
+      await CT.apiFetch(`/applications/${appId}`, { method: "DELETE" });
+      window.location.href = "/applications";
+    } catch (err) {
+      CT.toast(err.message, "danger");
+    }
+  });
+</script>
+{% endblock %}

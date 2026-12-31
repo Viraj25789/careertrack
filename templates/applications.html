@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="ct-card p-3 mb-3">
+  <form id="filterForm" class="row g-2 align-items-end">
+    <div class="col-md-4 col-lg-3">
+      <label class="form-label small fw-semibold mb-1">Search</label>
+      <input type="text" class="form-control form-control-sm" id="fQuery" placeholder="Company, role, location, notes...">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Status</label>
+      <select class="form-select form-select-sm" id="fStatus">
+        <option value="">All Statuses</option>
+        {% for s in all_statuses %}
+        <option value="{{ s }}">{{ s|title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Location</label>
+      <input type="text" class="form-control form-control-sm" id="fLocation" placeholder="e.g. Ahmedabad">
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small fw-semibold mb-1">Sort By</label>
+      <select class="form-select form-select-sm" id="fSort">
+        <option value="newest">Newest Applied</option>
+        <option value="oldest">Oldest Applied</option>
+        <option value="deadline">Upcoming Deadline</option>
+        <option value="follow_up">Next Follow-up</option>
+        <option value="company">Company (A–Z)</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2 col-lg-3 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-ct-primary flex-fill"><i class="bi bi-funnel me-1"></i>Filter</button>
+      <button type="button" id="fReset" class="btn btn-sm btn-outline-secondary">Reset</button>
+      <a href="/api/reports/export/csv" class="btn btn-sm btn-outline-secondary" title="Export CSV"><i class="bi bi-download"></i></a>
+    </div>
+  </form>
+</div>
+
+<div class="ct-card">
+  <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+    <div class="small text-secondary"><strong id="appsCount">0</strong> application(s) found</div>
+    <a href="/applications/new" class="btn btn-sm btn-ct-primary"><i class="bi bi-plus-lg me-1"></i>Add Application</a>
+  </div>
+  <div id="appsTableWrap" class="table-responsive">
+    <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const statusOptions = {{ all_statuses | tojson }};
+
+  async function loadApplications() {
+    const params = new URLSearchParams();
+    const q = document.getElementById("fQuery").value.trim();
+    const st = document.getElementById("fStatus").value;
+    const loc = document.getElementById("fLocation").value.trim();
+    const sort = document.getElementById("fSort").value;
+    if (q) params.set("q", q);
+    if (st) params.set("status", st);
+    if (loc) params.set("location", loc);
+    if (sort) params.set("sort", sort);
+
+    const wrap = document.getElementById("appsTableWrap");
+    try {
+      const apps = await CT.apiFetch(`/api/applications?${params.toString()}`);
+      document.getElementById("appsCount").textContent = apps.length;
+      if (!apps.length) {
+        wrap.innerHTML = `<div class="ct-empty">
+          <div class="ct-empty-icon"><i class="bi bi-inbox"></i></div>
+          <h3 class="h6 fw-bold">No matching applications</h3>
+          <p class="small mb-3">Try adjusting your filters or log a new job application.</p>
+          <a href="/applications/new" class="btn btn-sm btn-ct-primary">Add Application</a>
+        </div>`;
+        return;
+      }
+
+      wrap.innerHTML = `<table class="table ct-table mb-0">
+        <thead>
+          <tr>
+            <th>Company &amp; Role</th>
+            <th>Status</th>
+            <th>Location / Mode</th>
+            <th>Applied</th>
+            <th>Follow-up</th>
+            <th>Salary</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${apps.map((a) => `
+            <tr>
+              <td>
+                <a href="/applications/${a.id}" class="fw-semibold text-decoration-none d-block">${CT.escapeHtml(a.company)}</a>
+                <small class="text-secondary">${CT.escapeHtml(a.role)}</small>
+              </td>
+              <td>${CT.statusBadge(a.status)}</td>
+              <td class="small">
+                <div>${CT.escapeHtml(a.location || "—")}</div>
+                <small class="text-secondary">${CT.escapeHtml(a.work_mode || "")}</small>
+              </td>
+              <td class="small text-secondary">${CT.formatDate(a.applied_date)}</td>
+              <td class="small text-secondary">${CT.formatDate(a.next_follow_up_date)}</td>
+              <td class="small text-secondary">${CT.escapeHtml(a.salary_range || "—")}</td>
+              <td class="text-end text-nowrap">
+                <a href="/applications/${a.id}" class="btn btn-sm btn-outline-secondary" title="View Details"><i class="bi bi-eye"></i></a>
+                <a href="/applications/${a.id}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+                <button class="btn btn-sm btn-outline-danger js-del-app" data-id="${a.id}" data-name="${CT.escapeHtml(a.company)}" title="Delete"><i class="bi bi-trash"></i></button>
+              </td>
+            </tr>`).join("")}
+        </tbody>
+      </table>`;
+
+      wrap.querySelectorAll(".js-del-app").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const ok = await CT.confirm(`Permanently delete your application for ${btn.dataset.name}?`, "Delete Application", "Delete");
+          if (!ok) return;
+          try {
+            await CT.apiFetch(`/applications/${btn.dataset.id}`, { method: "DELETE" });
+            CT.toast("Application deleted.");
+            loadApplications();
+          } catch (err) {
+            CT.toast(err.message, "danger");
+          }
+        });
+      });
+    } catch (err) {
+      wrap.innerHTML = `<div class="alert alert-danger m-3">${CT.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("filterForm").addEventListener("submit", (e) => { e.preventDefault(); loadApplications(); });
+  document.getElementById("fReset").addEventListener("click", () => {
+    document.getElementById("filterForm").reset();
+    loadApplications();
+  });
+  loadApplications();
+</script>
+{% endblock %}

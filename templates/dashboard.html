@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% block content %}
+<div id="dashLoading" class="text-center py-5">
+  <div class="spinner-border text-primary" role="status"></div>
+  <p class="text-secondary small mt-2">Loading live analytics from your database...</p>
+</div>
+
+<div id="dashContent" class="d-none">
+  <!-- KPI Summary Row -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">Total Applied</span>
+          <span class="ct-kpi-icon" style="background: rgba(79,70,229,.12); color:#4f46e5;"><i class="bi bi-briefcase-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiTotal">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">This Month</span>
+          <span class="ct-kpi-icon" style="background: rgba(14,165,233,.12); color:#0284c7;"><i class="bi bi-calendar-check-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiMonth">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">Interviews</span>
+          <span class="ct-kpi-icon" style="background: rgba(245,158,11,.14); color:#d97706;"><i class="bi bi-camera-video-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiInterviews">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">Offers</span>
+          <span class="ct-kpi-icon" style="background: rgba(16,185,129,.14); color:#059669;"><i class="bi bi-trophy-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiOffers">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">Rejections</span>
+          <span class="ct-kpi-icon" style="background: rgba(239,68,68,.12); color:#dc2626;"><i class="bi bi-x-circle-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiRejections">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="ct-card ct-kpi-card">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="ct-kpi-label">Follow-ups</span>
+          <span class="ct-kpi-icon" style="background: rgba(168,85,247,.12); color:#7e22ce;"><i class="bi bi-bell-fill"></i></span>
+        </div>
+        <div class="ct-kpi-value" id="kpiFollowUps">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State Banner for New Accounts -->
+  <div id="dashEmptyState" class="ct-card ct-empty mb-4 d-none">
+    <div class="ct-empty-icon"><i class="bi bi-rocket-takeoff-fill"></i></div>
+    <h2 class="h5 fw-bold mb-2">Your job search dashboard is ready</h2>
+    <p class="small mb-4 mx-auto" style="max-width: 480px;">
+      No applications have been added yet — CareerTrack only displays charts and metrics calculated from your real records. Add your first application or explore Profile Intelligence to get started.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+      <a href="/applications/new" class="btn btn-ct-primary px-4"><i class="bi bi-plus-lg me-1"></i>Add First Application</a>
+      <a href="/profile" class="btn btn-outline-secondary px-4"><i class="bi bi-person-badge me-1"></i>Open Profile Intelligence</a>
+      <a href="/matcher" class="btn btn-outline-secondary px-4"><i class="bi bi-file-earmark-check me-1"></i>Resume Matcher</a>
+    </div>
+  </div>
+
+  <!-- Charts Grid (shown only when real data exists) -->
+  <div id="dashChartsSection" class="d-none">
+    <div class="row g-3 mb-4">
+      <div class="col-lg-4">
+        <div class="ct-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold mb-0">Applications by Status</h3>
+            <span class="small text-secondary" id="ratioBadge">Ratio: N/A</span>
+          </div>
+          <div style="height: 240px; position: relative;"><canvas id="chartStatus"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="ct-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold mb-0">Application Trend</h3>
+            <div class="btn-group btn-group-sm" role="group">
+              <button type="button" class="btn btn-outline-secondary active" id="btnMonthly">Monthly</button>
+              <button type="button" class="btn btn-outline-secondary" id="btnWeekly">Weekly</button>
+            </div>
+          </div>
+          <div style="height: 240px; position: relative;"><canvas id="chartTrend"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="ct-card p-3 h-100">
+          <h3 class="h6 fw-bold mb-2">By Location</h3>
+          <div style="height: 210px; position: relative;"><canvas id="chartLocation"></canvas></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="ct-card p-3 h-100">
+          <h3 class="h6 fw-bold mb-2">By Job Category</h3>
+          <div style="height: 210px; position: relative;"><canvas id="chartCategory"></canvas></div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="ct-card p-4 h-100 d-flex flex-column justify-content-center">
+          <h3 class="h6 fw-bold mb-3">Conversion Metrics</h3>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-secondary">Interview Conversion Rate</span>
+              <strong id="convRateText">0%</strong>
+            </div>
+            <div class="progress" style="height: 10px;">
+              <div class="progress-bar bg-primary" id="convRateBar" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div class="p-3 rounded-3" style="background: var(--ct-surface-muted);">
+            <div class="small text-secondary">Application-to-Interview Ratio</div>
+            <div class="h4 fw-bold mb-0" id="appInterviewRatio">N/A</div>
+          </div>
+          <small class="text-secondary mt-3">Calculated from your submitted applications (excluding Saved/Interested).</small>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lists Row -->
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="ct-card h-100">
+        <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+          <h3 class="h6 fw-bold mb-0">Recent Applications</h3>
+          <a href="/applications" class="small text-decoration-none fw-semibold">View all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div id="recentAppsBody" class="table-responsive"></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="ct-card p-3 mb-3">
+        <h3 class="h6 fw-bold mb-3">Recommended Next Actions</h3>
+        <div id="nextActionsBody" class="d-flex flex-column gap-2"></div>
+      </div>
+      <div class="ct-card p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h3 class="h6 fw-bold mb-0">Upcoming Interviews &amp; Follow-ups</h3>
+          <a href="/calendar" class="small text-decoration-none">Calendar</a>
+        </div>
+        <div id="followUpsBody"></div>
+      </div>
+      <div class="ct-card p-3">
+        <h3 class="h6 fw-bold mb-2">Recent Activity</h3>
+        <div id="activityBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  let chartRefs = {};
+  let latestDashData = null;
+  let trendMode = "monthly";
+
+  function destroyCharts() {
+    Object.values(chartRefs).forEach((c) => c && c.destroy());
+    chartRefs = {};
+  }
+
+  function chartColors() {
+    const dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
+    return {
+      text: dark ? "#cbd5e1" : "#475569",
+      grid: dark ? "rgba(148,163,184,0.12)" : "rgba(15,23,42,0.06)",
+    };
+  }
+
+  function renderCharts(data) {
+    destroyCharts();
+    const cc = chartColors();
+    Chart.defaults.color = cc.text;
+    Chart.defaults.font.family = "Inter, sans-serif";
+
+    const statusPalette = ["#64748b", "#0ea5e9", "#4f46e5", "#a855f7", "#f59e0b", "#10b981", "#ef4444", "#94a3b8"];
+    const nonZeroIdx = data.charts.by_status.values.map((v, i) => (v > 0 ? i : -1)).filter((i) => i >= 0);
+
+    chartRefs.status = new Chart(document.getElementById("chartStatus"), {
+      type: "doughnut",
+      data: {
+        labels: nonZeroIdx.map((i) => data.charts.by_status.labels[i]),
+        datasets: [{
+          data: nonZeroIdx.map((i) => data.charts.by_status.values[i]),
+          backgroundColor: nonZeroIdx.map((i) => statusPalette[i % statusPalette.length]),
+          borderWidth: 0,
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { position: "bottom", labels: { boxWidth: 10 } } } },
+    });
+
+    const trend = trendMode === "weekly" ? data.charts.weekly_trend : data.charts.monthly_trend;
+    chartRefs.trend = new Chart(document.getElementById("chartTrend"), {
+      type: "line",
+      data: {
+        labels: trend.labels,
+        datasets: [{
+          label: "Applications",
+          data: trend.values,
+          borderColor: "#4f46e5",
+          backgroundColor: "rgba(79,70,229,0.12)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: cc.grid } }, x: { grid: { display: false } } },
+      },
+    });
+
+    chartRefs.location = new Chart(document.getElementById("chartLocation"), {
+      type: "bar",
+      data: {
+        labels: data.charts.by_location.labels.map((l) => (l.length > 16 ? l.slice(0, 15) + "…" : l)),
+        datasets: [{ label: "Count", data: data.charts.by_location.values, backgroundColor: "#0ea5e9", borderRadius: 6 }],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { left: 4, right: 8 } },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: (items) => data.charts.by_location.labels[items[0].dataIndex] || "",
+            },
+          },
+        },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: cc.grid } }, y: { grid: { display: false }, ticks: { autoSkip: false } } },
+      },
+    });
+
+    chartRefs.category = new Chart(document.getElementById("chartCategory"), {
+      type: "bar",
+      data: {
+        labels: data.charts.by_category.labels,
+        datasets: [{ label: "Count", data: data.charts.by_category.values, backgroundColor: "#6366f1", borderRadius: 6 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: cc.grid } }, x: { grid: { display: false } } } },
+    });
+  }
+
+  async function loadDashboard() {
+    try {
+      const data = await CT.apiFetch("/api/analytics/dashboard");
+      latestDashData = data;
+      document.getElementById("dashLoading").classList.add("d-none");
+      document.getElementById("dashContent").classList.remove("d-none");
+
+      const s = data.summary;
+      document.getElementById("kpiTotal").textContent = s.total;
+      document.getElementById("kpiMonth").textContent = s.this_month;
+      document.getElementById("kpiInterviews").textContent = s.interviews_scheduled;
+      document.getElementById("kpiOffers").textContent = s.offers;
+      document.getElementById("kpiRejections").textContent = s.rejections;
+      document.getElementById("kpiFollowUps").textContent = s.pending_follow_ups;
+
+      if (!data.has_data) {
+        document.getElementById("dashEmptyState").classList.remove("d-none");
+        document.getElementById("dashChartsSection").classList.add("d-none");
+      } else {
+        document.getElementById("dashEmptyState").classList.add("d-none");
+        document.getElementById("dashChartsSection").classList.remove("d-none");
+        document.getElementById("convRateText").textContent = `${s.interview_conversion_rate}%`;
+        document.getElementById("convRateBar").style.width = `${Math.min(100, s.interview_conversion_rate)}%`;
+        document.getElementById("appInterviewRatio").textContent = s.app_to_interview_ratio;
+        document.getElementById("ratioBadge").textContent = `Ratio: ${s.app_to_interview_ratio}`;
+        renderCharts(data);
+      }
+
+      // Recent apps
+      const recentEl = document.getElementById("recentAppsBody");
+      if (!data.recent_applications.length) {
+        recentEl.innerHTML = `<div class="ct-empty py-4"><p class="small mb-2">No applications yet.</p><a href="/applications/new" class="btn btn-sm btn-ct-primary">Add Application</a></div>`;
+      } else {
+        recentEl.innerHTML = `<table class="table ct-table mb-0"><thead><tr><th>Company &amp; Role</th><th>Status</th><th>Location</th><th>Applied</th></tr></thead><tbody>` +
+          data.recent_applications.map((a) => `
+            <tr>
+              <td><a href="/applications/${a.id}" class="fw-semibold text-decoration-none d-block">${CT.escapeHtml(a.company)}</a><small class="text-secondary">${CT.escapeHtml(a.role)}</small></td>
+              <td>${CT.statusBadge(a.status)}</td>
+              <td class="small text-secondary">${CT.escapeHtml(a.location)}</td>
+              <td class="small text-secondary">${CT.formatDate(a.applied_date)}</td>
+            </tr>`).join("") + `</tbody></table>`;
+      }
+
+      // Next actions
+      document.getElementById("nextActionsBody").innerHTML = data.recommended_actions.map((act) => `
+        <a href="${CT.safeHref(act.href)}" class="text-decoration-none p-2 px-3 rounded-3 border d-block" style="color:inherit;">
+          <div class="small fw-semibold text-${act.tone === 'danger' ? 'danger' : act.tone === 'warning' ? 'warning-emphasis' : 'primary'}">${CT.escapeHtml(act.title)}</div>
+          <div class="text-secondary" style="font-size:0.78rem;">${CT.escapeHtml(act.detail)}</div>
+        </a>`).join("");
+
+      // Follow-ups & interviews
+      const fuEl = document.getElementById("followUpsBody");
+      const items = [
+        ...data.upcoming_interviews.map((iv) => `<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><div><div class="small fw-semibold">${CT.escapeHtml(iv.company)} — ${CT.escapeHtml(iv.round_name)}</div><small class="text-secondary">${CT.formatDateTime(iv.interview_at)}</small></div><span class="badge bg-warning-subtle text-warning-emphasis">Interview</span></div>`),
+        ...data.follow_up_reminders.map((f) => `<div class="d-flex justify-content-between align-items-center py-2 border-bottom"><div><a href="/applications/${f.id}" class="small fw-semibold text-decoration-none">${CT.escapeHtml(f.company)}</a><div class="text-secondary" style="font-size:0.76rem;">Follow up: ${CT.formatDate(f.due_date)}</div></div><span class="badge ${f.overdue ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'}">${f.overdue ? 'Overdue' : 'Upcoming'}</span></div>`),
+      ];
+      fuEl.innerHTML = items.length ? items.join("") : `<div class="small text-secondary py-2">No upcoming interviews or follow-ups scheduled.</div>`;
+
+      // Activity
+      const actEl = document.getElementById("activityBody");
+      actEl.innerHTML = data.recent_activity.length
+        ? data.recent_activity.map((a) => `<div class="py-2 border-bottom"><div class="small">${CT.escapeHtml(a.description)}</div><small class="text-secondary">${CT.formatDateTime(a.created_at)}</small></div>`).join("")
+        : `<div class="small text-secondary py-2">Your activity feed will populate as you use CareerTrack.</div>`;
+    } catch (err) {
+      document.getElementById("dashLoading").innerHTML = `<div class="alert alert-danger">${CT.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.getElementById("btnMonthly").addEventListener("click", (e) => {
+    trendMode = "monthly";
+    e.target.classList.add("active");
+    document.getElementById("btnWeekly").classList.remove("active");
+    if (latestDashData && latestDashData.has_data) renderCharts(latestDashData);
+  });
+  document.getElementById("btnWeekly").addEventListener("click", (e) => {
+    trendMode = "weekly";
+    e.target.classList.add("active");
+    document.getElementById("btnMonthly").classList.remove("active");
+    if (latestDashData && latestDashData.has_data) renderCharts(latestDashData);
+  });
+  window.addEventListener("ct:theme-changed", () => {
+    if (latestDashData && latestDashData.has_data) renderCharts(latestDashData);
+  });
+  loadDashboard();
+</script>
+{% endblock %}

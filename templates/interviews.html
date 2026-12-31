@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block content %}
+<ul class="nav nav-pills mb-3" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabBank">Question Bank</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPrep">Application Interview Prep</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- Question Bank -->
+  <div class="tab-pane fade show active" id="tabBank">
+    <div class="ct-card p-3 mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold mb-1">Topic</label>
+          <select class="form-select form-select-sm" id="qTopic">
+            <option value="all">All Topics</option>
+            {% for t in ['Python', 'OOP', 'SQL', 'FastAPI', 'Flask', 'REST APIs', 'JWT', 'Database Design', 'Git', 'Data Analysis', 'Basic ML'] %}
+            <option value="{{ t }}">{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Difficulty</label>
+          <select class="form-select form-select-sm" id="qDiff">
+            <option value="all">All Levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+          </select>
+        </div>
+        <div class="col-md-5 text-md-end">
+          <button class="btn btn-sm btn-ct-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal"><i class="bi bi-plus-lg me-1"></i>Add Custom Question</button>
+        </div>
+      </div>
+    </div>
+    <div id="questionsWrap" class="accordion"></div>
+  </div>
+
+  <!-- Application Interview Prep -->
+  <div class="tab-pane fade" id="tabPrep">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <p class="small text-secondary mb-0">Log company research, technical/HR prep, and post-interview feedback tied to your applications.</p>
+      <button class="btn btn-sm btn-ct-primary" data-bs-toggle="modal" data-bs-target="#addInterviewModal"><i class="bi bi-plus-lg me-1"></i>New Interview Prep</button>
+    </div>
+    <div id="interviewsWrap" class="row g-3"></div>
+  </div>
+</div>
+
+<!-- Add Custom Question Modal -->
+<div class="modal fade" id="addQuestionModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="qForm">
+      <div class="modal-header"><h5 class="modal-title h6 fw-bold">Add Custom Interview Question</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Topic</label><input class="form-control form-control-sm" id="newQTopic" value="Python" required></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Difficulty</label><select class="form-select form-select-sm" id="newQDiff"><option>Beginner</option><option>Intermediate</option></select></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Question *</label><textarea class="form-control form-control-sm" id="newQText" rows="2" required></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Answer *</label><textarea class="form-control form-control-sm" id="newQAns" rows="3" required></textarea></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Code Example (optional)</label><textarea class="form-control form-control-sm font-monospace" id="newQEx" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-sm btn-ct-primary">Add Question</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Add Interview Prep Modal -->
+<div class="modal fade" id="addInterviewModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form class="modal-content" id="ivForm">
+      <div class="modal-header"><h5 class="modal-title h6 fw-bold">New Application Interview Prep</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-5">
+            <label class="form-label small fw-semibold">Application *</label>
+            <select class="form-select form-select-sm" id="ivAppId" required>
+              <option value="">Select application...</option>
+              {% for a in user_apps %}
+              <option value="{{ a.id }}">{{ a.company }} — {{ a.role }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Round Name</label><input class="form-control form-control-sm" id="ivRound" value="Technical Round"></div>
+          <div class="col-md-3"><label class="form-label small fw-semibold">Mode</label><select class="form-select form-select-sm" id="ivMode"><option>Video Call</option><option>In-Person</option><option>Phone</option></select></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Interview Date &amp; Time</label><input type="datetime-local" class="form-control form-control-sm" id="ivDate"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Company Research Notes</label><textarea class="form-control form-control-sm" id="ivResearch" rows="2"></textarea></div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Technical Questions to Prepare</label><textarea class="form-control form-control-sm" id="ivTech" rows="2"></textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">HR Questions</label><textarea class="form-control form-control-sm" id="ivHr" rows="2"></textarea></div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-md-6"><label class="form-label small fw-semibold">Topics to Revise</label><textarea class="form-control form-control-sm" id="ivTopics" rows="2"></textarea></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Questions to Ask Interviewer</label><textarea class="form-control form-control-sm" id="ivAsk" rows="2"></textarea></div>
+        </div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Post-Interview Feedback</label><textarea class="form-control form-control-sm" id="ivFeedback" rows="2"></textarea></div>
+      </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-sm btn-ct-primary">Save Prep</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const qModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addQuestionModal"));
+  const ivModal = bootstrap.Modal.getOrCreateInstance(document.getElementById("addInterviewModal"));
+
+  async function loadQuestions() {
+    const topic = document.getElementById("qTopic").value;
+    const diff = document.getElementById("qDiff").value;
+    const qs = await CT.apiFetch(`/api/interview-questions?topic=${encodeURIComponent(topic)}&difficulty=${encodeURIComponent(diff)}`);
+    const wrap = document.getElementById("questionsWrap");
+    if (!qs.length) {
+      wrap.innerHTML = `<div class="ct-card ct-empty"><p class="small mb-0">No questions match this filter.</p></div>`;
+      return;
+    }
+    wrap.innerHTML = qs.map((q) => `
+      <div class="accordion-item ct-card mb-2 overflow-hidden">
+        <h2 class="accordion-header">
+          <button class="accordion-button collapsed py-3" type="button" data-bs-toggle="collapse" data-bs-target="#qc-${q.id}">
+            <div class="d-flex align-items-center gap-2 flex-wrap me-2">
+              <span class="badge bg-primary-subtle text-primary">${CT.escapeHtml(q.topic)}</span>
+              <span class="badge bg-secondary-subtle text-secondary">${CT.escapeHtml(q.difficulty)}</span>
+              ${q.is_practiced ? `<span class="badge bg-success-subtle text-success"><i class="bi bi-check2"></i> Practiced</span>` : ""}
+              <span class="fw-semibold small">${CT.escapeHtml(q.question)}</span>
+            </div>
+          </button>
+        </h2>
+        <div id="qc-${q.id}" class="accordion-collapse collapse">
+          <div class="accordion-body small">
+            <div class="fw-semibold text-primary mb-1">Answer</div>
+            <p class="mb-2">${CT.escapeHtml(q.answer)}</p>
+            ${q.example ? `<pre class="p-2 rounded-3 small mb-3" style="background: var(--ct-surface-muted); overflow-x:auto;"><code>${CT.escapeHtml(q.example)}</code></pre>` : ""}
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <button class="btn btn-sm ${q.is_practiced ? 'btn-success' : 'btn-outline-success'} js-mark-q" data-id="${q.id}" data-val="${q.is_practiced ? '0' : '1'}">
+                <i class="bi bi-check2-circle me-1"></i>${q.is_practiced ? 'Practiced' : 'Mark Practiced'}
+              </button>
+              ${q.is_custom ? `<button class="btn btn-sm btn-outline-danger js-del-q" data-id="${q.id}"><i class="bi bi-trash"></i></button>` : ""}
+            </div>
+          </div>
+        </div>
+      </div>`).join("");
+
+    wrap.querySelectorAll(".js-mark-q").forEach((b) => b.addEventListener("click", async () => {
+      await CT.apiFetch(`/api/interview-questions/${b.dataset.id}`, { method: "PUT", body: { is_practiced: b.dataset.val === "1" } });
+      loadQuestions();
+    }));
+    wrap.querySelectorAll(".js-del-q").forEach((b) => b.addEventListener("click", async () => {
+      await CT.apiFetch(`/api/interview-questions/${b.dataset.id}`, { method: "DELETE" });
+      loadQuestions();
+    }));
+  }
+
+  async function loadInterviews() {
+    const rows = await CT.apiFetch("/api/interviews");
+    const wrap = document.getElementById("interviewsWrap");
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="col-12"><div class="ct-card ct-empty"><div class="ct-empty-icon"><i class="bi bi-chat-square-text"></i></div><h3 class="h6 fw-bold">No interview prep sheets yet</h3><p class="small">Create a prep sheet linked to any of your job applications.</p></div></div>`;
+      return;
+    }
+    wrap.innerHTML = rows.map((iv) => `
+      <div class="col-lg-6">
+        <div class="ct-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <h3 class="h6 fw-bold mb-0">${CT.escapeHtml(iv.company)} — ${CT.escapeHtml(iv.round_name)}</h3>
+              <small class="text-secondary">${CT.escapeHtml(iv.role)} · ${CT.escapeHtml(iv.mode || "")}</small>
+            </div>
+            <button class="btn btn-sm btn-outline-danger js-del-iv" data-id="${iv.id}"><i class="bi bi-trash"></i></button>
+          </div>
+          <div class="small text-secondary mb-2"><i class="bi bi-clock me-1"></i>${iv.interview_at ? CT.formatDateTime(iv.interview_at) : "Date TBD"}</div>
+          ${iv.company_research ? `<div class="small mb-1"><strong>Research:</strong> ${CT.escapeHtml(iv.company_research)}</div>` : ""}
+          ${iv.topics_to_revise ? `<div class="small mb-1"><strong>Topics:</strong> ${CT.escapeHtml(iv.topics_to_revise)}</div>` : ""}
+          ${iv.post_feedback ? `<div class="small mt-2 p-2 rounded" style="background: var(--ct-surface-muted);"><strong>Feedback:</strong> ${CT.escapeHtml(iv.post_feedback)}</div>` : ""}
+        </div>
+      </div>`).join("");
+
+    wrap.querySelectorAll(".js-del-iv").forEach((b) => b.addEventListener("click", async () => {
+      await CT.apiFetch(`/api/interviews/${b.dataset.id}`, { method: "DELETE" });
+      loadInterviews();
+    }));
+  }
+
+  document.getElementById("qTopic").addEventListener("change", loadQuestions);
+  document.getElementById("qDiff").addEventListener("change", loadQuestions);
+
+  document.getElementById("qForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await CT.apiFetch("/api/interview-questions", {
+        method: "POST",
+        body: {
+          topic: document.getElementById("newQTopic").value.trim(),
+          difficulty: document.getElementById("newQDiff").value,
+          question: document.getElementById("newQText").value.trim(),
+          answer: document.getElementById("newQAns").value.trim(),
+          example: document.getElementById("newQEx").value.trim() || null,
+        },
+      });
+      qModal.hide();
+      e.target.reset();
+      CT.toast("Custom question added.");
+      loadQuestions();
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  document.getElementById("ivForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const dt = document.getElementById("ivDate").value;
+    try {
+      await CT.apiFetch("/api/interviews", {
+        method: "POST",
+        body: {
+          application_id: Number(document.getElementById("ivAppId").value),
+          round_name: document.getElementById("ivRound").value.trim(),
+          mode: document.getElementById("ivMode").value,
+          interview_at: dt ? new Date(dt).toISOString() : null,
+          company_research: document.getElementById("ivResearch").value.trim() || null,
+          tech_questions: document.getElementById("ivTech").value.trim() || null,
+          hr_questions: document.getElementById("ivHr").value.trim() || null,
+          topics_to_revise: document.getElementById("ivTopics").value.trim() || null,
+          questions_to_ask: document.getElementById("ivAsk").value.trim() || null,
+          post_feedback: document.getElementById("ivFeedback").value.trim() || null,
+        },
+      });
+      ivModal.hide();
+      e.target.reset();
+      CT.toast("Interview prep saved.");
+      loadInterviews();
+    } catch (err) { CT.toast(err.message, "danger"); }
+  });
+
+  loadQuestions();
+  loadInterviews();
+</script>
+{% endblock %}
