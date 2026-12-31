@@ -38,19 +38,154 @@
 </div>
 
 <div class="ct-card">
-  <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 border-bottom">
     <div class="small text-secondary"><strong id="appsCount">0</strong> application(s) found</div>
-    <a href="/applications/new" class="btn btn-sm btn-ct-primary"><i class="bi bi-plus-lg me-1"></i>Add Application</a>
+    <div class="d-flex align-items-center gap-2">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Application view">
+        <button type="button" id="listViewBtn" class="btn btn-ct-primary" aria-pressed="true"><i class="bi bi-list-ul me-1"></i>List</button>
+        <button type="button" id="boardViewBtn" class="btn btn-outline-secondary" aria-pressed="false"><i class="bi bi-kanban me-1"></i>Board</button>
+      </div>
+      <a href="/applications/new" class="btn btn-sm btn-ct-primary"><i class="bi bi-plus-lg me-1"></i>Add Application</a>
+    </div>
   </div>
-  <div id="appsTableWrap" class="table-responsive">
+  <div id="appsTableWrap">
     <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
   </div>
+  <div id="appsBoardWrap" class="d-none" aria-label="Job application pipeline"></div>
 </div>
+
+<style>
+  .ct-kanban-scroll { display:flex; align-items:flex-start; gap:.85rem; overflow-x:auto; padding:1rem; }
+  .ct-kanban-column { flex:0 0 260px; max-width:260px; min-height:260px; border:1px solid var(--ct-border, #dee2e6); border-radius:12px; background:var(--ct-surface-muted, #f8f9fa); padding:.7rem; }
+  .ct-kanban-column.is-over { outline:2px dashed var(--bs-primary); outline-offset:2px; }
+  .ct-kanban-heading { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.7rem; font-size:.85rem; font-weight:700; }
+  .ct-kanban-card { background:var(--ct-surface, #fff); border:1px solid var(--ct-border, #dee2e6); border-radius:10px; padding:.75rem; margin-bottom:.6rem; cursor:grab; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .ct-kanban-card:active { cursor:grabbing; }
+  .ct-kanban-card.is-dragging { opacity:.45; }
+  .ct-kanban-empty { color:var(--bs-secondary-color); font-size:.78rem; text-align:center; padding:1.25rem .25rem; border:1px dashed var(--ct-border, #dee2e6); border-radius:8px; }
+</style>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
   const statusOptions = {{ all_statuses | tojson }};
+  let applicationsCache = [];
+  let activeView = "list";
+
+  function renderApplicationsList(apps) {
+    const wrap = document.getElementById("appsTableWrap");
+    if (!apps.length) {
+      wrap.innerHTML = `<div class="ct-empty">
+        <div class="ct-empty-icon"><i class="bi bi-inbox"></i></div>
+        <h3 class="h6 fw-bold">No matching applications</h3>
+        <p class="small mb-3">Try adjusting your filters or log a new job application.</p>
+        <a href="/applications/new" class="btn btn-sm btn-ct-primary">Add Application</a>
+      </div>`;
+      return;
+    }
+
+    wrap.innerHTML = `<div class="table-responsive"><table class="table ct-table mb-0">
+      <thead><tr><th>Company &amp; Role</th><th>Status</th><th>Location / Mode</th><th>Applied</th><th>Follow-up</th><th>Salary</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        ${apps.map((a) => `
+          <tr>
+            <td><a href="/applications/${a.id}" class="fw-semibold text-decoration-none d-block">${CT.escapeHtml(a.company)}</a><small class="text-secondary">${CT.escapeHtml(a.role)}</small></td>
+            <td>${CT.statusBadge(a.status)}</td>
+            <td class="small"><div>${CT.escapeHtml(a.location || "—")}</div><small class="text-secondary">${CT.escapeHtml(a.work_mode || "")}</small></td>
+            <td class="small text-secondary">${CT.formatDate(a.applied_date)}</td>
+            <td class="small text-secondary">${CT.formatDate(a.next_follow_up_date)}</td>
+            <td class="small text-secondary">${CT.escapeHtml(a.salary_range || "—")}</td>
+            <td class="text-end text-nowrap">
+              <a href="/applications/${a.id}" class="btn btn-sm btn-outline-secondary" title="View Details"><i class="bi bi-eye"></i></a>
+              <a href="/applications/${a.id}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
+              <button class="btn btn-sm btn-outline-danger js-del-app" data-id="${a.id}" data-name="${CT.escapeHtml(a.company)}" title="Delete"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>`).join("")}
+      </tbody></table></div>`;
+
+    wrap.querySelectorAll(".js-del-app").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const ok = await CT.confirm(`Permanently delete your application for ${btn.dataset.name}?`, "Delete Application", "Delete");
+        if (!ok) return;
+        try {
+          await CT.apiFetch(`/applications/${btn.dataset.id}`, { method: "DELETE" });
+          CT.toast("Application deleted.");
+          loadApplications();
+        } catch (err) {
+          CT.toast(err.message, "danger");
+        }
+      });
+    });
+  }
+
+  function renderApplicationsBoard(apps) {
+    const wrap = document.getElementById("appsBoardWrap");
+    const visibleStatuses = statusOptions.filter((status) => !document.getElementById("fStatus").value || status === document.getElementById("fStatus").value);
+    wrap.innerHTML = `<div class="small text-secondary px-3 pt-3">Drag a card to another stage. The server validates every status transition; invalid moves are reverted.</div>
+      <div class="ct-kanban-scroll">${visibleStatuses.map((status) => {
+        const columnApps = apps.filter((app) => app.status === status);
+        return `<section class="ct-kanban-column" data-drop-status="${CT.escapeHtml(status)}" aria-label="${CT.escapeHtml(status)} applications">
+          <div class="ct-kanban-heading"><span>${CT.escapeHtml(status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()))}</span><span class="badge text-bg-secondary">${columnApps.length}</span></div>
+          <div class="ct-kanban-dropzone">
+            ${columnApps.length ? columnApps.map((app) => `
+              <article class="ct-kanban-card" draggable="true" data-app-id="${app.id}">
+                <a href="/applications/${app.id}" class="fw-semibold small text-decoration-none d-block mb-1">${CT.escapeHtml(app.company)}</a>
+                <div class="small mb-2">${CT.escapeHtml(app.role)}</div>
+                <div class="d-flex flex-wrap gap-1 align-items-center"><span class="small text-secondary">${CT.formatDate(app.applied_date)}</span>${app.location ? `<span class="small text-secondary">· ${CT.escapeHtml(app.location)}</span>` : ""}</div>
+              </article>`).join("") : `<div class="ct-kanban-empty">Drop an application here</div>`}
+          </div>
+        </section>`;
+      }).join("")}</div>`;
+
+    wrap.querySelectorAll(".ct-kanban-card").forEach((card) => {
+      card.addEventListener("dragstart", (event) => {
+        event.dataTransfer.setData("text/plain", card.dataset.appId);
+        event.dataTransfer.effectAllowed = "move";
+        card.classList.add("is-dragging");
+      });
+      card.addEventListener("dragend", () => card.classList.remove("is-dragging"));
+    });
+    wrap.querySelectorAll(".ct-kanban-column").forEach((column) => {
+      column.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        column.classList.add("is-over");
+        event.dataTransfer.dropEffect = "move";
+      });
+      column.addEventListener("dragleave", (event) => {
+        if (!column.contains(event.relatedTarget)) column.classList.remove("is-over");
+      });
+      column.addEventListener("drop", async (event) => {
+        event.preventDefault();
+        column.classList.remove("is-over");
+        const appId = Number(event.dataTransfer.getData("text/plain"));
+        const targetStatus = column.dataset.dropStatus;
+        const app = applicationsCache.find((item) => item.id === appId);
+        if (!app || !targetStatus || app.status === targetStatus) return;
+        try {
+          await CT.apiFetch(`/applications/${appId}`, {
+            method: "PUT",
+            body: { status: targetStatus, status_change_note: "Moved using the CareerTrack board" },
+          });
+          CT.toast("Application stage updated.");
+          await loadApplications();
+        } catch (err) {
+          CT.toast(err.message || "That status change is not allowed. The application was not moved.", "danger");
+          await loadApplications();
+        }
+      });
+    });
+  }
+
+  function setView(view) {
+    activeView = view;
+    const list = view === "list";
+    document.getElementById("appsTableWrap").classList.toggle("d-none", !list);
+    document.getElementById("appsBoardWrap").classList.toggle("d-none", list);
+    document.getElementById("listViewBtn").className = list ? "btn btn-ct-primary" : "btn btn-outline-secondary";
+    document.getElementById("boardViewBtn").className = list ? "btn btn-outline-secondary" : "btn btn-ct-primary";
+    document.getElementById("listViewBtn").setAttribute("aria-pressed", String(list));
+    document.getElementById("boardViewBtn").setAttribute("aria-pressed", String(!list));
+  }
 
   async function loadApplications() {
     const params = new URLSearchParams();
@@ -63,74 +198,23 @@
     if (loc) params.set("location", loc);
     if (sort) params.set("sort", sort);
 
-    const wrap = document.getElementById("appsTableWrap");
+    const table = document.getElementById("appsTableWrap");
+    const board = document.getElementById("appsBoardWrap");
+    if (!applicationsCache.length) table.innerHTML = `<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>`;
     try {
-      const apps = await CT.apiFetch(`/api/applications?${params.toString()}`);
-      document.getElementById("appsCount").textContent = apps.length;
-      if (!apps.length) {
-        wrap.innerHTML = `<div class="ct-empty">
-          <div class="ct-empty-icon"><i class="bi bi-inbox"></i></div>
-          <h3 class="h6 fw-bold">No matching applications</h3>
-          <p class="small mb-3">Try adjusting your filters or log a new job application.</p>
-          <a href="/applications/new" class="btn btn-sm btn-ct-primary">Add Application</a>
-        </div>`;
-        return;
-      }
-
-      wrap.innerHTML = `<table class="table ct-table mb-0">
-        <thead>
-          <tr>
-            <th>Company &amp; Role</th>
-            <th>Status</th>
-            <th>Location / Mode</th>
-            <th>Applied</th>
-            <th>Follow-up</th>
-            <th>Salary</th>
-            <th class="text-end">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${apps.map((a) => `
-            <tr>
-              <td>
-                <a href="/applications/${a.id}" class="fw-semibold text-decoration-none d-block">${CT.escapeHtml(a.company)}</a>
-                <small class="text-secondary">${CT.escapeHtml(a.role)}</small>
-              </td>
-              <td>${CT.statusBadge(a.status)}</td>
-              <td class="small">
-                <div>${CT.escapeHtml(a.location || "—")}</div>
-                <small class="text-secondary">${CT.escapeHtml(a.work_mode || "")}</small>
-              </td>
-              <td class="small text-secondary">${CT.formatDate(a.applied_date)}</td>
-              <td class="small text-secondary">${CT.formatDate(a.next_follow_up_date)}</td>
-              <td class="small text-secondary">${CT.escapeHtml(a.salary_range || "—")}</td>
-              <td class="text-end text-nowrap">
-                <a href="/applications/${a.id}" class="btn btn-sm btn-outline-secondary" title="View Details"><i class="bi bi-eye"></i></a>
-                <a href="/applications/${a.id}/edit" class="btn btn-sm btn-outline-secondary" title="Edit"><i class="bi bi-pencil"></i></a>
-                <button class="btn btn-sm btn-outline-danger js-del-app" data-id="${a.id}" data-name="${CT.escapeHtml(a.company)}" title="Delete"><i class="bi bi-trash"></i></button>
-              </td>
-            </tr>`).join("")}
-        </tbody>
-      </table>`;
-
-      wrap.querySelectorAll(".js-del-app").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const ok = await CT.confirm(`Permanently delete your application for ${btn.dataset.name}?`, "Delete Application", "Delete");
-          if (!ok) return;
-          try {
-            await CT.apiFetch(`/applications/${btn.dataset.id}`, { method: "DELETE" });
-            CT.toast("Application deleted.");
-            loadApplications();
-          } catch (err) {
-            CT.toast(err.message, "danger");
-          }
-        });
-      });
+      applicationsCache = await CT.apiFetch(`/api/applications?${params.toString()}`);
+      document.getElementById("appsCount").textContent = applicationsCache.length;
+      renderApplicationsList(applicationsCache);
+      renderApplicationsBoard(applicationsCache);
+      setView(activeView);
     } catch (err) {
-      wrap.innerHTML = `<div class="alert alert-danger m-3">${CT.escapeHtml(err.message)}</div>`;
+      table.innerHTML = `<div class="alert alert-danger m-3">${CT.escapeHtml(err.message)}</div>`;
+      board.innerHTML = `<div class="alert alert-danger m-3">${CT.escapeHtml(err.message)}</div>`;
     }
   }
 
+  document.getElementById("listViewBtn").addEventListener("click", () => setView("list"));
+  document.getElementById("boardViewBtn").addEventListener("click", () => setView("board"));
   document.getElementById("filterForm").addEventListener("submit", (e) => { e.preventDefault(); loadApplications(); });
   document.getElementById("fReset").addEventListener("click", () => {
     document.getElementById("filterForm").reset();

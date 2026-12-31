@@ -476,6 +476,9 @@ def test_health_headers_and_all_pages_render(client_and_db):
         r = client.get(path, headers={"Accept": "text/html"})
         assert r.status_code == 200, f"{path} failed with {r.status_code}"
         assert "CareerTrack" in r.text
+        if path == "/applications":
+            assert 'id="appsBoardWrap"' in r.text
+            assert 'id="boardViewBtn"' in r.text
 
     # Custom 404 HTML page
     not_found = client.get("/does-not-exist", headers={"Accept": "text/html"})

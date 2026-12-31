@@ -1,5 +1,7 @@
 # CareerTrack — Job Application Tracker & Career Intelligence Platform
 
+[![CareerTrack CI](https://github.com/Viraj25789/careertrack/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Viraj25789/careertrack/actions/workflows/ci.yml)
+
 A full-stack Python web application built with **FastAPI**, **SQLAlchemy 2.0**, **Alembic**, **Jinja2**, **Bootstrap 5**, and **Chart.js** for managing job applications, tracking status history, preparing for interviews, analyzing profile readiness, and matching resumes against job descriptions locally and transparently.
 
 > **GitHub Description:** Full-stack FastAPI job application tracker & career intelligence platform with JWT/cookie auth, CSRF protection, Alembic migrations, real-time Chart.js analytics, local PDF/DOCX resume matching, and CSV/PDF reporting.
@@ -14,6 +16,7 @@ A full-stack Python web application built with **FastAPI**, **SQLAlchemy 2.0**, 
   - Registration & sign-in via username or email, salted `bcrypt` password hashing, JWT Bearer API auth **and** HTTP-only cookie browser sessions, signed double-submit CSRF protection, sliding-window auth rate limiting, password change, and password-confirmed account deletion.
   - Strict ownership enforcement on every private resource (applications, companies, interviews, notes, reminders, skills, learning tasks, resume match history, and per-user progress on built-in interview questions).
 - **Complete Job Application Lifecycle**
+  - Interactive drag-and-drop Kanban pipeline across all 8 statuses; status changes are sent to the API and validated against the server-side transition rules.
   - All 8 lifecycle statuses (`interested`, `saved`, `applied`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`) with validated status transitions and timestamped status history audit trails.
   - Search, status/location filtering, sorting (`newest`, `oldest`, `deadline`, `follow_up`, `company`), recruiter details, job descriptions, resume version tracking, and timestamped notes.
 - **Real Database-Driven Analytics**
@@ -133,6 +136,10 @@ Open:
 
 ---
 
+## Continuous Integration
+
+GitHub Actions runs on every pull request targeting `master` and every push to `master`. The workflow installs dependencies, checks package consistency with `pip check`, compiles Python files, applies Alembic migrations to a disposable SQLite CI database, and runs both the comprehensive pytest suite and the legacy unittest regression suite. A green workflow is required evidence before considering a code change deployment-ready.
+
 ## Running Automated Tests
 
 ```powershell
@@ -152,14 +159,14 @@ python -m pytest tests/test_careertrack.py -v
 
 ## Deployment (Render + Neon PostgreSQL)
 
-1. Push this repository to **GitHub** (verify `.env` and `*.db` are not committed).
+1. Push this repository to **GitHub** (verify `.env` and `*.db` are not committed). Prefer merging only after the GitHub Actions CI workflow passes.
 2. Create a persistent free **PostgreSQL** database on [Neon](https://neon.tech) and copy the connection string (`postgresql://...?sslmode=require`).
 3. On [Render](https://render.com), choose **New → Blueprint** (uses included `render.yaml`) or **New → Web Service**:
    - Build Command: `pip install -r requirements.txt`
    - Start Command: `alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port $PORT`
    - Health Check Path: `/health`
    - Required Env Vars: `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `DATABASE_URL=<Neon Postgres URL>`, `SECRET_KEY=<random>`, `CSRF_SECRET=<random>`, `CORS_ORIGINS=https://<your-app>.onrender.com`
-4. Open `https://<your-app>.onrender.com/health` and confirm `{"status": "ok", "database": "connected"}`.
+4. Render runs `alembic upgrade head` before starting Uvicorn. Alembic is the single source of truth for schema changes; application startup verifies database connectivity and seeds only shared reference catalogs. It does not implicitly create or alter production tables. Open `https://<your-app>.onrender.com/health` and confirm `{"status": "ok", "database": "connected"}`.
 
 > **Important Note on Free Hosting:** Render's free web service spins down after inactivity (~15 minutes), causing a short cold-start delay on the next request. Do **not** use SQLite on ephemeral hosting filesystems—always connect a persistent PostgreSQL database in production.
 
