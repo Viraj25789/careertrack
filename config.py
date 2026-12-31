@@ -29,9 +29,11 @@ def _parse_list(value: str | None, default: list[str]) -> list[str]:
 
 
 def _normalize_database_url(url: str) -> str:
-    """Normalize Heroku/Render-style postgres:// URLs for SQLAlchemy 2.x."""
+    """Normalize Heroku/Render/Neon Postgres URLs for SQLAlchemy 2.0 & 2.1 with psycopg2."""
     if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
+        url = url.replace("postgres://", "postgresql://", 1)
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return url
 
 
