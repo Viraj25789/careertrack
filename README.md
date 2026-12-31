@@ -16,6 +16,7 @@ A full-stack Python web application built with **FastAPI**, **SQLAlchemy 2.0**, 
   - Registration & sign-in via username or email, salted `bcrypt` password hashing, JWT Bearer API auth **and** HTTP-only cookie browser sessions, signed double-submit CSRF protection, sliding-window auth rate limiting, password change, and password-confirmed account deletion.
   - Strict ownership enforcement on every private resource (applications, companies, interviews, notes, reminders, skills, learning tasks, resume match history, and per-user progress on built-in interview questions).
 - **Complete Job Application Lifecycle**
+  - Interactive drag-and-drop Kanban pipeline across all 8 statuses; status changes are sent to the API and validated against the server-side transition rules.
   - All 8 lifecycle statuses (`interested`, `saved`, `applied`, `assessment`, `interview`, `offer`, `rejected`, `withdrawn`) with validated status transitions and timestamped status history audit trails.
   - Search, status/location filtering, sorting (`newest`, `oldest`, `deadline`, `follow_up`, `company`), recruiter details, job descriptions, resume version tracking, and timestamped notes.
 - **Real Database-Driven Analytics**
