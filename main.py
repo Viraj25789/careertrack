@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from config import settings
 from database import SessionLocal, check_db_connection
-from routers import applications, auth, companies, interviews, matcher, pages, profile, reminders, reports
+from routers import applications, auth, companies, interviews, matcher, pages, profile, reminders, reports, resume_library
 from security import configure_logging
 from services.seed_service import seed_reference_data
 
@@ -195,5 +195,6 @@ app.include_router(interviews.router)
 app.include_router(reminders.router)
 app.include_router(profile.router)
 app.include_router(matcher.router)
+app.include_router(resume_library.router)
 app.include_router(reports.router)
 app.include_router(pages.router)
